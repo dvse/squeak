@@ -28,6 +28,13 @@
 
 /* 
  * Author: alex.franchuk@gmail.com
+ *
+ * HyperPlan9 changes (dvse/squeak, branch hyperplan9):
+ * maybeOpenDir() reads the whole directory (dirreadall: one dirread is one 9P read, which for a
+ * union directory is its first member only, so a file bound in behind another directory, such
+ * as the sources file run_squeak binds in, was missing), fails when open() does (it returns -1,
+ * not 0), and reads the directory again at the start of each listing (index 1), so files made
+ * since the last listing show.
  */
 
 #include "sq.h"
@@ -113,13 +120,13 @@ sqInt dir_Delimitor(void)
 
 time_t convertToSqueakTime(time_t unixTime);
 
-static int maybeOpenDir(char *path)
+static int maybeOpenDir(char *path, int fresh)
 {
   /* if the last opendir was to the same directory, re-use the directory
      pointer from last time.  Otherwise close the previous directory,
      open the new one, and save its name.  Return true if the operation
      was successful, false if not. */
-	if (!lastPathValid || strcmp(lastPath, path))
+	if (fresh || !lastPathValid || strcmp(lastPath, path))
     {
     	int openDirfd;
 		/* invalidate the old, open the new */
@@ -131,10 +138,10 @@ static int maybeOpenDir(char *path)
 		lastPathValid = false;
 		strcpy(lastPath, path);
 
-		if ((openDirfd = open(path, OREAD)) == 0)
+		if ((openDirfd = open(path, OREAD)) < 0)
 			return false;
 		
-		numEntries = dirread(openDirfd, &openDir);
+		numEntries = dirreadall(openDirfd, &openDir);
 		close(openDirfd);
 
 		lastPathValid = true;
@@ -182,7 +189,7 @@ sqInt dir_Lookup(char *pathString, sqInt pathStringLength, sqInt index,
 	}
 
 	/* get file or directory info */
-	if (!maybeOpenDir(path))
+	if (!maybeOpenDir(path, index == 0))
 		return BAD_PATH;
 
 	if (numEntries == 0) {
