@@ -16,7 +16,7 @@ INTERP_NAMES=interp
 PLUGIN_NAMES=BitBltPlugin/BitBltPlugin B2DPlugin/B2DPlugin FilePlugin/FilePlugin SocketPlugin/SocketPlugin
 PLATFORM_NAMES=sqPlan9ExternalPrims sqPlan9clip osExports sqPlan9io sqPlan9prof \
 			   sqPlan9main p9display
-PLATFORM_PLUGIN_NAMES=FilePlugin/sqPlan9file SocketPlugin/sqPlan9socket
+PLATFORM_PLUGIN_NAMES=FilePlugin/sqPlan9file SocketPlugin/sqPlan9socket Plan9Plugin/Plan9Plugin
 CROSS_NAMES=sqNamedPrims sqVirtualMachine
 CROSS_PLUGIN_NAMES=FilePlugin/sqFilePluginBasicPrims
 

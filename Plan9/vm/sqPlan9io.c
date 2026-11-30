@@ -2,6 +2,18 @@
  * Squeak IO function implementations for Plan9.
  *
  * Author: Alex Franchuk (alex.franchuk@gmail.com)
+ *
+ * HyperPlan9 changes (dvse/squeak, branch hyperplan9):
+ *  - -headless (sqPlan9main.c): no display, mouse, keyboard or cursor; the screen is 1024x768.
+ *  - The display is one XRGB32 image the size of Squeak's Display, kept between updates:
+ *    a 32-bit Form is that format byte for byte, so updates copy rows, with no per-pixel
+ *    conversion, no per-update allocimage and no mask.
+ *  - Input comes from one proc blocked in alt() on the mouse, resize and keyboard channels
+ *    (32 KB stack) instead of a 10 ms poll with a 2 KB stack. A resize is applied on the
+ *    interpreter's side (getwindow is not safe from the input proc), and Squeak sees the new
+ *    size through ioScreenSize.
+ *  - Idling sleeps (up to 10 ms) instead of yield(), which returned at once and kept a core
+ *    busy while the image did nothing.
  */
 
 #include "sq.h"
@@ -10,7 +22,8 @@
 #define _PLAN9_SOURCE
 
 #define EVT_BUFFER_SIZE 256
-#define EVT_THREAD_SLEEP_MS 10
+#define HEADLESS_W 1024
+#define HEADLESS_H 768
 
 #include <draw.h>
 #include <cursor.h>
@@ -18,6 +31,14 @@
 #include <thread.h>
 #include <mouse.h>
 #include <keyboard.h>
+
+extern int sqHeadless;
+static Image          *dispimg;	/* the Display's pixels, XRGB32, kept between updates */
+static uchar          *rowbuf;	/* the damaged rectangle's rows, packed for loadimage */
+static long           nrowbuf;
+static volatile int   resized;	/* set by the input proc, applied by the interpreter */
+static int            fullupdate;	/* redraw everything at the next event check */
+static Point          origin;	/* screen->r.min, read by the input proc */
 
 static vlong          start_time;
 static Point          mouse_position;
@@ -56,6 +77,9 @@ int timeInit(void) {
 }
 
 int ioInit(void) {
+	if (sqHeadless)
+		return 0;
+	origin = screen->r.min;
 	mousectl = initmouse(NULL, screen);
 	keyboardctl = initkeyboard(NULL);
 	ctlkeyboard(keyboardctl, "rawon");
@@ -66,6 +90,8 @@ void ioDestroy(void) {
 	if (eventThreadID != -1) {
 		threadkill(eventThreadID);
 	}
+	if (sqHeadless)
+		return;
 	closemouse(mousectl);
 	closekeyboard(keyboardctl);
 }
@@ -95,7 +121,7 @@ sqInt ioExit(void) {
 }
 
 sqInt ioExitWithErrorCode(int code) {
-	exit(0);
+	threadexitsall(code ? "error" : nil);
 	return 0;
 }
 
@@ -103,8 +129,16 @@ static int lastInterruptCheck = 0;
 sqInt setInterruptCheckCounter(sqInt value);
 
 sqInt ioRelinquishProcessorForMicroseconds(sqInt microSeconds) {
-	yield();
+	long ms = microSeconds / 1000;
 	int now;
+
+	/* the idle process asks for ~1 ms at a time; input and async reads signal semaphores
+	   from other procs, so a short sleep only delays them by that much */
+	if (ms < 1)
+		ms = 1;
+	if (ms > 10)
+		ms = 10;
+	sleep(ms);
 	now = ioMSecs();
 	if (now - lastInterruptCheck > (1000/25)) {	/* avoid thrashing intr checks from 1ms loop in idle proc  */
 		setInterruptCheckCounter(-1000);	/* ensure timely poll for semaphore activity */
@@ -119,6 +153,8 @@ sqInt ioDisablePowerManager(sqInt disableIfNonZero) {
 
 /* Display */
 sqInt ioForceDisplayUpdate(void) {
+	if (sqHeadless)
+		return true;
 	flushimage(display,1);
 	return true;
 }
@@ -129,6 +165,8 @@ sqInt ioFormPrint(sqInt bitsAddr, sqInt width, sqInt height, sqInt depth,
 }
 
 sqInt ioSetFullScreen(sqInt fullScreen) {
+	if (sqHeadless)
+		return 0;
 	if (fullScreen) {
 		ushort w = screen->r.max.x - screen->r.min.x;
 		ushort h = screen->r.max.y - screen->r.min.y;
@@ -143,7 +181,21 @@ sqInt ioSetFullScreen(sqInt fullScreen) {
 	return ioSetDisplayMode(disp_prev_width, disp_prev_height, screen->depth, fullScreen);
 }
 
+/* Apply a resize the input proc saw: reattach to the window, redraw at the next event check. */
+static void applyresize(void) {
+	if (!resized)
+		return;
+	resized = 0;
+	if (getwindow(display, Refnone) < 0)
+		return;
+	origin = screen->r.min;
+	fullupdate = 1;
+}
+
 sqInt ioScreenSize(void) {
+	if (sqHeadless)
+		return (HEADLESS_W<<16)|HEADLESS_H;
+	applyresize();
 	ushort w = screen->r.max.x - screen->r.min.x;
 	ushort h = screen->r.max.y - screen->r.min.y;
 	return (w<<16)|h;
@@ -157,6 +209,9 @@ sqInt ioSetCursor(sqInt cursorBitsIndex, sqInt offsetX, sqInt offsetY) {
 	uchar* cursorBits = (uchar*)pointerForOop(cursorBitsIndex);
 	int i;
 	Cursor c;
+
+	if (sqHeadless)
+		return 0;
 	c.offset.x = offsetX;
 	c.offset.y = offsetY;
 	for (i = 0; i < 16; i++) {
@@ -174,6 +229,9 @@ sqInt ioSetCursorWithMask(sqInt cursorBitsIndex, sqInt cursorMaskIndex, sqInt of
 	uchar* maskBits = (uchar*)pointerForOop(cursorMaskIndex);
 	int i;
 	Cursor c;
+
+	if (sqHeadless)
+		return 0;
 	c.offset.x = offsetX;
 	c.offset.y = offsetY;
 	for (i = 0; i < 16; i++) {
@@ -191,76 +249,55 @@ sqInt ioSetCursorARGB(sqInt cursorBitsIndex, sqInt extentX, sqInt extentY, sqInt
 	return 0;
 }
 
-static void sqToP9Bits(uchar* sqBits, uchar* p9Bits, int width, int height,
-		int left, int right, int top, int bottom) {
-	int region_w = right-left;
-	for (int y = top; y < bottom; y++)
-		for (int x = left; x < right; x++) {
-			p9Bits[((y-top)*region_w+(x-left))*3] = sqBits[(y*width+x)*4];
-			p9Bits[((y-top)*region_w+(x-left))*3+1] = sqBits[(y*width+x)*4+1];
-			p9Bits[((y-top)*region_w+(x-left))*3+2] = sqBits[(y*width+x)*4+2];
-		}
-}
-
 sqInt ioShowDisplay(sqInt dispBitsIndex, sqInt width, sqInt height, sqInt depth,
 		    sqInt affectedL, sqInt affectedR, sqInt affectedT, sqInt affectedB) {
-	Rectangle r;
-	r.min.x = affectedL;
-	r.max.x = affectedR;
-	r.min.y = affectedT;
-	r.max.y = affectedB;
-	ulong chan;
-	uchar* dispBits = (uchar*)pointerForOop(dispBitsIndex);
-	size_t region_w = affectedR-affectedL,
-		   region_h = affectedB-affectedT;
-	uchar* buf = (uchar*)malloc(region_w*region_h*3);
-	if (buf == NULL)
+	Rectangle r, dr;
+	uchar *bits, *p;
+	long rw, need;
+	int y;
+
+	if (sqHeadless)
+		return 0;
+	if (depth != 32)	/* ioHasDisplayDepth answers 32 only */
+		return -1;
+	if (affectedL < 0) affectedL = 0;
+	if (affectedT < 0) affectedT = 0;
+	if (affectedR > width) affectedR = width;
+	if (affectedB > height) affectedB = height;
+	if (affectedR <= affectedL || affectedB <= affectedT)
 		return 0;
 
-	sqToP9Bits(dispBits, buf, width, height, affectedL, affectedR, affectedT, affectedB);
-
-	switch (depth) {
-		case 1:
-			chan = GREY1;
-			break;
-		case 2:
-			chan = GREY2;
-			break;
-		case 4:
-			chan = CMAP8;
-			break;
-		case 8:
-			chan = CMAP8;
-			break;
-		case 16:
-			chan = RGB16;
-			break;
-		case 32:
-			chan = RGB24;
-			break;
-		default:
+	if (dispimg == nil || Dx(dispimg->r) != width || Dy(dispimg->r) != height) {
+		if (dispimg != nil)
+			freeimage(dispimg);
+		dispimg = allocimage(display, Rect(0, 0, width, height), XRGB32, 0, DNofill);
+		if (dispimg == nil)
 			return -1;
 	}
-	Image* s = allocimage(display, r, chan, 0, DNofill);
-	if (s == 0) {
-		return -1;
+
+	r = Rect(affectedL, affectedT, affectedR, affectedB);
+	rw = Dx(r) * 4;
+	bits = (uchar*)pointerForOop(dispBitsIndex);
+	if (Dx(r) == width) {
+		/* whole rows: the Form's memory is already the image's layout */
+		loadimage(dispimg, r, bits + (long)affectedT * width * 4, rw * Dy(r));
+	} else {
+		need = rw * Dy(r);
+		if (need > nrowbuf) {
+			free(rowbuf);
+			if ((rowbuf = malloc(need)) == nil) {
+				nrowbuf = 0;
+				return -1;
+			}
+			nrowbuf = need;
+		}
+		p = rowbuf;
+		for (y = affectedT; y < affectedB; y++, p += rw)
+			memmove(p, bits + ((long)y * width + affectedL) * 4, rw);
+		loadimage(dispimg, r, rowbuf, need);
 	}
-	Image* mask = allocimage(display, r, chan, 0, DOpaque);
-	if (mask == 0) {
-		freeimage(s);
-		return -1;
-	}
-
-	loadimage(s, r, buf, region_w*region_h*3);
-
-	Point e; e.x = 0; e.y = 0;
-	draw(screen, screen->r, s, mask, e);
-
-	freeimage(mask);
-	freeimage(s);
-
-	free(buf);
-
+	dr = rectaddpt(r, screen->r.min);
+	draw(screen, dr, dispimg, nil, r.min);
 	return 0;
 }
 
@@ -362,80 +399,105 @@ static int p9toSqueakKey(int charcode) {
 	}
 }
 
-/* Retrieve pending events, and return the number of events */
-static int getPendingEvents(void) {
-	int count = 0;
-	while (1) {
-		Mouse mouse;
-		Rune rune;
-		int charCode, modifiers;
-		int mouse_event = nbrecv(mousectl->c, (void*)&mouse);
-		int resize_event = nbrecv(mousectl->resizec, NULL);
-		int kbd_event = nbrecv(keyboardctl->c, (void*)&rune);
-		
-		if (mouse_event) {
-			//Process mouse event
-			mouse_position.x = mouse.xy.x - screen->r.min.x;
-			mouse_position.y = mouse.xy.y - screen->r.min.y;
-			mouse_button_state = mouse.buttons;
-			qlock(&evt_buf_lock);
-			if ((evts_end+2)%EVT_BUFFER_SIZE != evts_start) {
-				sqMouseEvent* evt = (sqMouseEvent*)&evts[evts_end++];
-				evts_end %= EVT_BUFFER_SIZE;
-				evt->type = EventTypeMouse;
-				evt->timeStamp = ioMSecs();
-				evt->x = mouse_position.x;
-				evt->y = mouse_position.y;
-				evt->buttons = ioGetButtonState();
-				evt->modifiers = 0;
-				evt->reserved1 = evt->windowIndex = 0;
-				count++;
-			}
-			qunlock(&evt_buf_lock);
-		}
+static int inputSemaphore;
 
-		if (resize_event) {
-			getwindow(display, Refnone);
-			fullDisplayUpdate();
-		}
-
-		if (kbd_event && splitRune(rune, &charCode, &modifiers)) {
-			//Process keyboard event
-			qlock(&evt_buf_lock);
-			if ((evts_end+2)%EVT_BUFFER_SIZE != evts_start) {
-				sqKeyboardEvent* evt = (sqKeyboardEvent*)&evts[evts_end++];
-				evts_end %= EVT_BUFFER_SIZE;
-				evt->type = EventTypeKeyboard;
-				evt->timeStamp = ioMSecs();
-				evt->pressCode = EventKeyChar;
-				evt->charCode = p9toSqueakKey(charCode);
-				evt->modifiers = modifiers;
-				evt->reserved1 = evt->windowIndex = 0;
-				count++;
-			}
-			qunlock(&evt_buf_lock);
-		}
-		if (!(resize_event || kbd_event || mouse_event))
-			break;
+static void queueMouse(Mouse *m) {
+	mouse_position.x = m->xy.x - origin.x;
+	mouse_position.y = m->xy.y - origin.y;
+	mouse_button_state = m->buttons;
+	qlock(&evt_buf_lock);
+	if ((evts_end+2)%EVT_BUFFER_SIZE != evts_start) {
+		sqMouseEvent* evt = (sqMouseEvent*)&evts[evts_end++];
+		evts_end %= EVT_BUFFER_SIZE;
+		evt->type = EventTypeMouse;
+		evt->timeStamp = ioMSecs();
+		evt->x = mouse_position.x;
+		evt->y = mouse_position.y;
+		evt->buttons = ioGetButtonState();
+		evt->modifiers = 0;
+		evt->reserved1 = evt->windowIndex = 0;
 	}
-	return count;
+	qunlock(&evt_buf_lock);
 }
 
-void eventThread(void* data) {
-	int evt_semaphore = (int)data;
-	while (1) {
-		int count = getPendingEvents();
-		while (count--) {
-			signalSemaphoreWithIndex(evt_semaphore);
-		}
-		sleep(EVT_THREAD_SLEEP_MS);
+static int queueKey(Rune rune) {
+	int charCode, modifiers;
+
+	if (!splitRune(rune, &charCode, &modifiers))
+		return 0;
+	qlock(&evt_buf_lock);
+	if ((evts_end+2)%EVT_BUFFER_SIZE != evts_start) {
+		sqKeyboardEvent* evt = (sqKeyboardEvent*)&evts[evts_end++];
+		evts_end %= EVT_BUFFER_SIZE;
+		evt->type = EventTypeKeyboard;
+		evt->timeStamp = ioMSecs();
+		evt->pressCode = EventKeyChar;
+		evt->charCode = p9toSqueakKey(charCode);
+		evt->modifiers = modifiers;
+		evt->reserved1 = evt->windowIndex = 0;
 	}
+	qunlock(&evt_buf_lock);
+	return 1;
+}
+
+/* The input proc: block until the mouse, a resize or a key, queue it, wake the image. */
+void eventThread(void* data) {
+	Mouse mouse;
+	Rune rune;
+	Alt a[] = {
+		{nil, &mouse, CHANRCV},
+		{nil, nil, CHANRCV},
+		{nil, &rune, CHANRCV},
+		{nil, nil, CHANEND},
+	};
+
+	USED(data);
+	a[0].c = mousectl->c;
+	a[1].c = mousectl->resizec;
+	a[2].c = keyboardctl->c;
+	for (;;) {
+		switch (alt(a)) {
+		case 0:
+			queueMouse(&mouse);
+			break;
+		case 1:
+			resized = 1;
+			break;
+		case 2:
+			if (!queueKey(rune))
+				continue;
+			break;
+		default:
+			continue;
+		}
+		if (inputSemaphore)
+			signalSemaphoreWithIndex(inputSemaphore);
+	}
+}
+
+/* Without the input proc (no input semaphore yet), drain the channels here. */
+static void pollEvents(void) {
+	Mouse mouse;
+	Rune rune;
+
+	while (nbrecv(mousectl->c, &mouse))
+		queueMouse(&mouse);
+	if (nbrecv(mousectl->resizec, nil))
+		resized = 1;
+	while (nbrecv(keyboardctl->c, &rune))
+		queueKey(rune);
 }
 
 sqInt ioProcessEvents(void) {
+	if (sqHeadless)
+		return 0;
 	if (eventThreadID == -1)
-		getPendingEvents();
-
+		pollEvents();
+	applyresize();
+	if (fullupdate) {
+		fullupdate = 0;
+		fullDisplayUpdate();
+	}
 	return 0;
 }
 
@@ -444,8 +506,9 @@ sqInt ioSetInputSemaphore(sqInt semaIndex) {
 		success(0);
 	}
 	else {
-		//Initialize thread and mouse/keyboard
-		eventThreadID = proccreate(eventThread,(void*)semaIndex,2048);
+		inputSemaphore = semaIndex;
+		if (!sqHeadless && eventThreadID == -1)
+			eventThreadID = proccreate(eventThread, nil, 32*1024);
 	}
 	return true;
 }

@@ -7,6 +7,7 @@ extern sqExport B2DPlugin_exports[];
 extern sqExport BitBltPlugin_exports[];
 extern sqExport FilePlugin_exports[];
 extern sqExport SocketPlugin_exports[];
+extern sqExport Plan9Plugin_exports[];	/* HyperPlan9: plugins/Plan9Plugin, written by hand */
 
 sqExport *pluginExports[] = {
 	vm_exports,
@@ -15,5 +16,6 @@ sqExport *pluginExports[] = {
 	BitBltPlugin_exports,
 	FilePlugin_exports,
 	SocketPlugin_exports,
+	Plan9Plugin_exports,
 	NULL
 };

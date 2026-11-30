@@ -2,6 +2,11 @@
  * General squeak functions and interpreter entrypoint for Plan9.
  *
  * Author: Alex Franchuk (alex.franchuk@gmail.com)
+ *
+ * HyperPlan9 changes (dvse/squeak, branch hyperplan9): options -headless (no display, mouse or
+ * keyboard: the VM runs scripts and serves files, as under the build host) and -mem <MB> (the
+ * heap beyond the image, default 64), with $squeakheadless and $squeakmem as defaults; the heap
+ * must end below 2 GB (object pointers are 32-bit, signed in places).
  */
 
 #include "sq.h"
@@ -15,7 +20,11 @@
 /* 16MB stack for main interpreter thread */
 int mainstacksize = 1024*1024*16;
 
-#define DefaultHeapSize 20      /* megabytes BEYOND actual image size */
+#define DefaultHeapSize 64      /* megabytes BEYOND actual image size */
+
+int    sqHeadless = 0;		/* -headless: no display, mouse or keyboard (p9display.c, sqPlan9io.c) */
+static long heapMB = DefaultHeapSize;
+extern usqInt memoryLimit;		/* interp.c: the end of the heap */
 
 int    argCnt=		0;	/* global copies for access from plugins */
 char **argVec=		0;
@@ -152,7 +161,13 @@ static void parseArguments(int argc, char **argv)
 	while ((argc > 0) && (**argv == '-'))	{ /* more options to parse */
 		if (!strcmp(*argv, "--")) break; /* escape from option processing */
 
-		/* Skip all options for now */
+		if (!strcmp(*argv, "-headless"))
+			sqHeadless = 1;
+		else if (!strcmp(*argv, "-mem") && argc > 1) {
+			skipArg();
+			heapMB = atol(*argv);
+		}
+		/* other options are ignored, as before */
 		skipArg();
 	}
 
@@ -203,9 +218,17 @@ void imgInit(void)
 		exit(1);
 	}
 	
-	extraMemory = DefaultHeapSize * 1024 *1024;
+	if (heapMB < 8)
+		heapMB = 8;
+	extraMemory = heapMB * 1024 *1024;
 	extraMemory += d->length;
 	readImageFromFileHeapSize(f, extraMemory);
+	if ((uvlong)memoryLimit >= 0x80000000ULL) {
+		/* too late to recover (the heap is loaded), but better than corrupting objects */
+		fprintf(stderr, "squeak: the heap ends above 2 GB (%#llux); this VM needs 32-bit object pointers\n",
+			(uvlong)memoryLimit);
+		exit(1);
+	}
 	sqImageFileClose(f);
 	free(d);
 }
@@ -228,6 +251,18 @@ void threadmain(int argc, char **argv) {
 
 	threadnotify(notify_endpoint,1);
 
+	{
+		char *e;
+		if ((e = getenv("squeakheadless")) != NULL) {
+			sqHeadless = *e != '\0' && strcmp(e, "0") != 0;
+			free(e);
+		}
+		if ((e = getenv("squeakmem")) != NULL) {
+			if (atol(e) > 0)
+				heapMB = atol(e);
+			free(e);
+		}
+	}
 	parseArguments(argc, argv);
 
 	/* fill in vm path */

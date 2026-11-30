@@ -1,2 +1,2 @@
 # Automatically generated makefile include for internal plugins
-INTERNAL_PLUGINS = B2DPlugin BitBltPlugin FilePlugin SocketPlugin
+INTERNAL_PLUGINS = B2DPlugin BitBltPlugin FilePlugin SocketPlugin Plan9Plugin
