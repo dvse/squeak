@@ -2,6 +2,10 @@
  * Plan9 Squeak display/io functions.
  *
  * Author: Alex Franchuk (alex.franchuk@gmail.com)
+ *
+ * HyperPlan9 change (dvse/squeak, branch hyperplan9): the new window's size comes from $squeakwindow
+ * (newwindow(2)'s arguments, such as "-dx 1150 -dy 820"; run_squeak sets it from the screen),
+ * else 800x600 as before.
  */
 
 #define _PLAN9_SOURCE
@@ -33,7 +37,10 @@ void positionWindow(int x, int y) {
 }
 
 int displayInit(void) {
-	if (newwindow("-dx 800 -dy 600") == -1) {
+	char *win = getenv("squeakwindow");
+	int r = newwindow(win != NULL && *win != '\0' ? win : "-dx 800 -dy 600");
+	free(win);
+	if (r == -1) {
 		printf("Could not create new window: %r\n");
 		return -1;
 	}
