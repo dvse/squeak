@@ -1,39 +1,189 @@
 .TH SQUEAK 1
 .SH NAME
-squeak \- start the Squeak interpreter
+squeak, run_squeak, squeakfs, st \- the Squeak Smalltalk interpreter
 .SH SYNOPSIS
 .B squeak
+[
+.B -headless
+] [
+.B -mem
+.I mb
+]
 .I image_file
-
+[
+.I script
+]
+.PP
 .B run_squeak
+[
+.I image
+]
+.PP
+.B squeakfs
+[
+.B -w
+] [
+.I mountpoint
+]
+.PP
+.B st
+.I expression ...
 .SH DESCRIPTION
 .I Squeak
-starts the Squeak interpreter, with 
+starts the Squeak interpreter, with
 .I image_file
 as the main image. The directory of the
 .I image_file
 should also contain a changes file and a sources file which were downloaded with it.
-
-The
-.I run_squeak
-command starts Squeak in a new
-.IR rio (1)
-window, 3/5 of the screen each way. It copies the image and changes files from
+A
+.I script
+(a file of Smalltalk chunks) is filed in once the image has started.
+.B -headless
+runs without a display, mouse or keyboard;
+.B -mem
+gives the heap beyond the image in megabytes (default 64).
+The environment variables
+.B squeakheadless
+and
+.B squeakmem
+give their defaults.
+.PP
+.I Run_squeak
+starts Squeak from the image in
 .B /sys/lib/squeak
-into a writable directory
+(by default
+.BR Squeak4.5-hp9 ,
+the stock image with the Plan 9 packages below filed in).
+It copies the image and changes files into a writable directory
 .RB ( /work/lib/squeak ,
 else
 .BR /tmp/squeak )
-the first time, binds
+the first time, and again when
+.B /sys/lib/squeak/VERSION
+changes, keeping the old copy under a name with the old version.
+It binds
 .B /sys/lib/squeak
-behind it for the sources file, and sets Squeak's fonts to the sizes nearest the height of
+behind that directory for the sources file, and sets Squeak's fonts to the sizes nearest the height of
 .BR $font .
-.PP
-The environment variable
+In a
+.IR rio (1)
+window it opens Squeak in a new window, 3/5 of the screen each way
+(or as the environment variable
 .B squeakwindow
-gives the new window's
+gives, in
 .IR window (1)
-arguments (default
-.BR "-dx 800 -dy 600" ).
+arguments), returns, and mounts Squeak's files on
+.BR /mnt/squeak .
+Elsewhere Squeak takes the whole screen.
+.PP
+.I Squeakfs
+mounts the files of the running Squeak, posted as
+.BI /srv/squeak. user\f1,
+on
+.I mountpoint
+(default
+.BR /mnt/squeak );
+.B -w
+waits for Squeak to post them.
+The tree has
+.B ctl
+.RB ( gc ,
+.BR save ,
+.BR quit ),
+.B transcript
+(read to follow the Transcript),
+.B eval
+(open
+.B eval/clone
+for a session number
+.IR n ,
+write Smalltalk to
+.BI eval/ n /data\f1,
+read the result back from it, write
+.B close
+to
+.BI eval/ n /ctl\f1),
+.BI classes/ class /\f1{\fLdefinition\fP,\fLcomment\fP,\fLcategory\fP,\fLmethods/\fP\fIprotocol\fP\fL/\fP\fIselector\fP,\fLclass/methods/\fP...}
+(write a method's file to recompile it; a syntax error is the write's error;
+.B mkdir
+in
+.B methods
+adds a protocol),
+.BR categories ,
+.BI windows/ n /\f1{\fLlabel\fP,\fLbounds\fP,\fLtext\fP,\fLctl\fP}
+and
+.BI processes/ n /\f1{\fLname\fP,\fLpriority\fP,\fLstate\fP,\fLctl\fP}.
+A slash in a selector is shown as \(u2215.
+.PP
+.I St
+evaluates its arguments as one Smalltalk expression in the running Squeak, through
+.BR /mnt/squeak/eval ,
+mounting it first if need be, and prints the result.
+An error is printed and is the exit status.
+.SS Packages
+The image has these packages (sources in
+.BR /sys/lib/squeak/*.st ):
+.TF Plan9-Squeakfs
+.TP
+.B Plan9-Core
+Plan 9 from Smalltalk: class
+.B Plan9
+(environment, namespaces:
+.BR bind ,
+.BR mount ,
+.BR rfork ,
+.BR post ,
+.BR rc: ),
+.B P9File
+.RB ( contents ,
+.BR lines ,
+.BR contents: ,
+.BR ctl: ,
+.BR readOnce ,
+.BR entries ),
+.BR P9Fd ,
+.B P9AsyncReader
+(reads in another process, signalling a Semaphore) and
+.B P9Command
+(runs rc commands, output read asynchronously).
+.TP
+.B Plan9-Squeakfs
+the 9P server for the tree above.
+.TP
+.B Plan9-Apps
+the programs in Squeak's Apps menu:
+.I Plan 9 Namespace
+(browse the namespace; accepting text writes the file, as one message for a device or ctl file),
+.I Plan 9 Stats
+(load, system calls, context switches, interrupts, page faults and memory, from
+.B /dev/sysstat
+and
+.BR /dev/swap ),
+.I Plan 9 Rc
+(an rc shell window),
+.I Rio Map
+(rio's windows from
+.BR /dev/wsys ;
+drag one to move the window, click to make it current, Tile and Cascade), and
+.I Squeak on HyperPlan9
+(a workspace of examples).
+.SH EXAMPLES
+.EX
+% run_squeak
+% st '3 + 4'
+7
+% cat /mnt/squeak/classes/P9Stats/methods/sampling/sample
+% echo collapse >/mnt/squeak/windows/1/ctl
+% cat /mnt/squeak/transcript &
+.EE
 .SH SOURCE
 .B /sys/src/cmd/squeak
+.SH BUGS
+A read of a file that does not answer (a pipe, or rio's
+.B wctl
+after its first read) stops the whole interpreter: use
+.B P9File readOnce
+or
+.BR P9AsyncReader .
+Two Squeaks cannot both post
+.BI /srv/squeak. user\f1.

@@ -1,0 +1,17 @@
+#!/bin/rc
+# st expression ...: evaluate Smalltalk in the running Squeak and print the result, through
+# squeakfs (mounted on /mnt/squeak first if need be). A syntax or runtime error is printed
+# and is st's exit status.
+rfork e
+if(~ $#* 0){
+	echo usage: st expression >[1=2]
+	exit usage
+}
+m=/mnt/squeak
+if(! test -e $m/eval/clone) squeakfs || exit
+n=`{cat $m/eval/clone}
+echo $"* >$m/eval/$n/data
+s=$status
+if(~ $s '') cat $m/eval/$n/data
+echo close >$m/eval/$n/ctl
+exit $s

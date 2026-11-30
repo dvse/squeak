@@ -1,6 +1,7 @@
 #!/bin/rc
-# run_squeak [image]: Squeak Smalltalk 4.5 in a new rio window. The image files are installed
-# in /sys/lib/squeak (HyperPlan9: scripts/build-squeak.mjs; elsewhere: mk install).
+# run_squeak [image]: Squeak Smalltalk 4.5 in a new rio window (in rio; the whole screen when
+# rio is not running). The image files are installed in /sys/lib/squeak (HyperPlan9:
+# scripts/build-squeak.mjs; elsewhere: mk install).
 # The image and its changes log are copied once into a writable directory (/work/lib/squeak,
 # else /tmp/squeak), so the changes log and image saves work; the read-only sources file
 # stays in /sys/lib/squeak and is bound in behind them. The VM takes the image name
@@ -10,18 +11,32 @@
 # height is nearest the height of $font (the first number of a Plan 9 font file), by a
 # startup script the image files in (Squeak runs the document named after the image). Its
 # window is 3/5 of the screen each way ($squeakwindow, read by the VM).
-rfork ne
+rfork e
 lib=/sys/lib/squeak
-img=Squeak4.5-13680
+img=Squeak4.5-hp9
+if(! test -f $lib/$img.image) img=Squeak4.5-13680	# mk install: the stock image
 if(! ~ $#* 0) img=`{basename $1 .image}
 dir=/work/lib/squeak
 if(! test -d /work) dir=/tmp/squeak
 mkdir -p $dir
+
+# A new image version (/sys/lib/squeak/VERSION) replaces the copy, keeping the old one.
+if(test -f $lib/VERSION && test -f $dir/$img.image){
+	new=`{cat $lib/VERSION}
+	old=none
+	if(test -f $dir/$img.VERSION) old=`{cat $dir/$img.VERSION}
+	if(! ~ $new $old){
+		echo squeak: new image version $new: keeping your old one as $img-$old.image >[1=2]
+		for(x in image changes)
+			if(test -f $dir/$img.$x) mv $dir/$img.$x $dir/$img-$old.$x
+	}
+}
 for(f in $img.image $img.changes)
 	if(! test -f $dir/$f && test -f $lib/$f){
 		echo squeak: copying $f to $dir >[1=2]
 		cp $lib/$f $dir/$f
 	}
+if(test -f $lib/VERSION) cp $lib/VERSION $dir/$img.VERSION
 if(! test -f $dir/$img.image){
 	echo squeak: no $img.image in $dir or $lib >[1=2]
 	exit 'no image'
@@ -41,11 +56,7 @@ if not
 	squeakwindow=(-dx 800 -dy 600)
 squeakwindow=$"squeakwindow
 
-# $dir with create, then $lib behind it (a plain bind -a gives the union no create).
-bind -c $dir $dir
-bind -a $lib $dir
-cd $dir
-cat >hp9fonts.st <<EOF
+cat >$dir/hp9fonts.st <<EOF
 | target pick |
 target := $px.
 pick := [:family :height | | style best |
@@ -70,4 +81,22 @@ pick := [:family :height | | style best |
 World restoreMorphicDisplay.
 !
 EOF
-exec /bin/squeak $img.image hp9fonts.st
+# Squeak runs in its own namespace: $dir with create, then $lib behind it for the sources file
+# (a plain bind -a gives the union no create).
+fn squeak {
+	rfork n
+	bind -c $dir $dir
+	bind -a $lib $dir
+	cd $dir
+	exec /bin/squeak $img.image hp9fonts.st
+}
+if(! test -e /dev/winid){
+	# not in a rio window (rio's $wsys may still be in the environment): Squeak takes the whole
+	# screen and is the window system
+	wsys=()
+	squeak
+}
+# in rio: Squeak opens its own window and this one comes back, with the image's file tree
+# (squeakfs) mounted on /mnt/squeak
+squeak </dev/null >/dev/null >[2=1] &
+squeakfs -w && echo squeak: its files are in /mnt/squeak '(st ''3 + 4'' evaluates Smalltalk)' >[1=2]

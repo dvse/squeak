@@ -1,0 +1,27 @@
+#!/bin/rc
+# squeakfs [-w] [mountpoint]: mount the running Squeak's file tree (squeakfs: the image's
+# classes, methods, windows, transcript and an evaluator, served by the Plan9-Squeakfs package
+# as /srv/squeak.$user) on mountpoint, by default /mnt/squeak. -w waits up to 20 seconds for
+# Squeak to start serving.
+rfork e
+wait=0
+if(~ $1 -w){
+	wait=1
+	shift
+}
+mnt=/mnt/squeak
+if(! ~ $#* 0) mnt=$1
+srv=/srv/squeak.$user
+if(~ $wait 1){
+	i=0
+	while(! test -e $srv && test $i -lt 200){
+		sleep 0.1
+		i=`{echo $i + 1 | hoc}
+	}
+}
+if(! test -e $srv){
+	echo squeakfs: no $srv: start Squeak first '(run_squeak)' >[1=2]
+	exit nosrv
+}
+unmount $mnt >[2]/dev/null
+mount -c $srv $mnt
