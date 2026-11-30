@@ -1,60 +1,73 @@
 #!/bin/rc
-
-IMAGE_DIR=$home/lib/squeak_image
-SQUEAK=squeak
-SQUEAK_FTP=ftp.squeak.org
-MOUNT_PT=/n/squeak_ftp
-
-
-fn fetch_image {
-	# Open FTP connection
-	ftpfs -q -m $MOUNT_PT -a anonymous $SQUEAK_FTP
-
-	# Freshen files in directory
-	ls $MOUNT_PT/current_stable > /dev/null
-
-	echo Fetching files...
-
-	# Copy image file
-	img_file=`{ls $MOUNT_PT/current_stable | grep 'Squeak[0-9]+\.[0-9]+'}
-
-	cp $img_file $IMAGE_DIR
-
-	# Copy sources file
-	src_file=`{ls $MOUNT_PT/current_stable | grep 'SqueakV[0-9]+\.sources\.zip'}
-
-	cp $src_file $IMAGE_DIR
-
-	# Unzip files
-	echo Unpacking files...
-	cd $IMAGE_DIR
-	for(f in *.zip) {
-		unzip -f $f
-		rm $f
+# run_squeak [image]: Squeak Smalltalk 4.5 in a new rio window. The image files are installed
+# in /sys/lib/squeak (HyperPlan9: scripts/build-squeak.mjs; elsewhere: mk install).
+# The image and its changes log are copied once into a writable directory (/work/lib/squeak,
+# else /tmp/squeak), so the changes log and image saves work; the read-only sources file
+# stays in /sys/lib/squeak and is bound in behind them. The VM takes the image name
+# relative to the current directory, so it runs there.
+#
+# Squeak follows the system font: its UI fonts are set at each start to the sizes whose pixel
+# height is nearest the height of $font (the first number of a Plan 9 font file), by a
+# startup script the image files in (Squeak runs the document named after the image). Its
+# window is 3/5 of the screen each way ($squeakwindow, read by the VM).
+rfork ne
+lib=/sys/lib/squeak
+img=Squeak4.5-13680
+if(! ~ $#* 0) img=`{basename $1 .image}
+dir=/work/lib/squeak
+if(! test -d /work) dir=/tmp/squeak
+mkdir -p $dir
+for(f in $img.image $img.changes)
+	if(! test -f $dir/$f && test -f $lib/$f){
+		echo squeak: copying $f to $dir >[1=2]
+		cp $lib/$f $dir/$f
 	}
-	cd ..
-
-	# Close FTP connection
-	unmount $MOUNT_PT
+if(! test -f $dir/$img.image){
+	echo squeak: no $img.image in $dir or $lib >[1=2]
+	exit 'no image'
 }
 
-mkdir -p $IMAGE_DIR
-
-# Check whether the image file already exists or not
-_img=`{ls $IMAGE_DIR | grep 'Squeak[0-9]+\.[0-9]+.*\.image'}
-
-if(~ $#_img 0) {
-	fetch_image
-	_img=`{ls $IMAGE_DIR | grep 'Squeak[0-9]+\.[0-9]+.*\.image'}
-
-	if(~ $#_img 0) {
-		echo Error fetching image
-		exit 'failure'
-	}
+# The system font's height in pixels (16 when there is no $font).
+px=16
+if(! ~ $#font 0 && test -f $font){
+	h=`{read $font}
+	if(~ $h(1) [0-9]*) px=$h(1)
 }
+# 3/5 of the screen (rio's /dev/screen: chan, then the rectangle).
+s=`{read -c 60 /dev/screen >[2]/dev/null}
+if(~ $#s 5 && ~ $s(4) [0-9]* && ~ $s(5) [0-9]*)
+	squeakwindow=(-dx `{echo 'int(('$s(4)-$s(2)')*3/5)' | hoc} -dy `{echo 'int(('$s(5)-$s(3)')*3/5)' | hoc})
+if not
+	squeakwindow=(-dx 800 -dy 600)
+squeakwindow=$"squeakwindow
 
-# Run Squeak.  Note that the current interpreter prepends the current working
-# directory to whatever pathame we give it.  This "helpful" behavior means that
-# we must give it a relative pathname and must run it from our home directory.
-_relative=`{echo $_img | sed 's@'^$home^'/@@'}
-@{ cd $home ; $SQUEAK $_relative }
+# $dir with create, then $lib behind it (a plain bind -a gives the union no create).
+bind -c $dir $dir
+bind -a $lib $dir
+cd $dir
+cat >hp9fonts.st <<EOF
+| target pick |
+target := $px.
+pick := [:family :height | | style best |
+	style := TextStyle named: family.
+	style isNil ifFalse: [
+		best := style fontArray first.
+		style fontArray do: [:f | (f height - height) abs < (best height - height) abs ifTrue: [best := f]]].
+	best].
+#(	(setSystemFontTo: BitstreamVeraSans 1)
+	(setListFontTo: BitstreamVeraSans 1)
+	(setMenuFontTo: BitstreamVeraSans 1)
+	(setWindowTitleFontTo: BitstreamVeraSansBold 1)
+	(setCodeFontTo: BitstreamVeraSansMono 1)
+	(setButtonFontTo: BitstreamVeraSans 1)
+	(setFlapsFontTo: BitstreamVeraSans 1)
+	(setHaloLabelFontTo: BitstreamVeraSans 1)
+	(setEToysFontTo: BitstreamVeraSansBold 1)
+	(setPaintBoxButtonFontTo: BitstreamVeraSansBold 1)
+	(setBalloonHelpFontTo: BitstreamVeraSans 0.8)) do: [:spec | | font |
+		font := pick value: (spec at: 2) value: target * (spec at: 3).
+		font isNil ifFalse: [Preferences perform: (spec at: 1) with: font]].
+World restoreMorphicDisplay.
+!
+EOF
+exec /bin/squeak $img.image hp9fonts.st

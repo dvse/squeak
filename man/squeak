@@ -16,6 +16,24 @@ should also contain a changes file and a sources file which were downloaded with
 
 The
 .I run_squeak
-command will download the current stable Squeak image and sources files to $home/lib/squeak_image, and then invoke the interpreter appropriately. If image files already exist, the script will simply invoke the interpreter.
+command starts Squeak in a new
+.IR rio (1)
+window, 3/5 of the screen each way. It copies the image and changes files from
+.B /sys/lib/squeak
+into a writable directory
+.RB ( /work/lib/squeak ,
+else
+.BR /tmp/squeak )
+the first time, binds
+.B /sys/lib/squeak
+behind it for the sources file, and sets Squeak's fonts to the sizes nearest the height of
+.BR $font .
+.PP
+The environment variable
+.B squeakwindow
+gives the new window's
+.IR window (1)
+arguments (default
+.BR "-dx 800 -dy 600" ).
 .SH SOURCE
 .B /sys/src/cmd/squeak
