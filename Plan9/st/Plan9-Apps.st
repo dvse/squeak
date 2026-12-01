@@ -6,7 +6,9 @@ menu of the docking bar (and World > open...):
 	Plan 9 Rc          P9Rc: an rc shell window; output streams in while Squeak runs on
 	Rio Map            P9RioMap: rio's windows (/dev/wsys) in miniature; drag one to move the real
 	                   window, click to bring it to the front, Tile to tile them all
-	Squeak on HyperPlan9   P9Welcome: what is here, and squeakfs"!
+	Squeak on HyperPlan9   P9Welcome: what is here, and squeakfs
+
+(Sketchbook, the other entry of the menu, is the package Plan9-Sketchbook.)"!
 
 Model subclass: #P9NamespaceBrowser
 	instanceVariableNames: 'path entries index contents'
@@ -641,16 +643,24 @@ open
 	w contents: (Plan9 toSqueakLines: self text).
 	w openLabel: 'Squeak on HyperPlan9'.
 	win := World submorphs detect: [:m | (m isKindOf: SystemWindow) and: [m model == w]] ifNone: [nil].
-	win ifNotNil: [win extent: (Plan9 scaled: 620 @ 470); position: (Plan9 scaled: 40 @ 40)].
+	win ifNotNil: [| bar |
+		"under the bar of menus, at the left"
+		bar := World submorphs detect: [:m | m isKindOf: DockingBarMorph] ifNone: [nil].
+		win extent: (Plan9 scaled: 620 @ 470).
+		win position: World topLeft + (4 @ ((bar ifNil: [0] ifNotNil: [bar height]) + 4))].
 	^ win! !
 
 !P9Welcome class methodsFor: 'opening' stamp: 'hp9 12/1/2026'!
 showOnce
-	"Open the welcome workspace the first time this image starts (run_squeak's startup script
-	calls this once the fonts are set, so the window is made with them)."
+	"Open the welcome workspace, and the Sketchbook in front of it, the first time this image
+	starts (run_squeak's startup script calls this once the fonts are set, so the windows are
+	made with them)."
+	| win |
 	Shown == true ifTrue: [^ nil].
 	Shown := true.
-	^ self open! !
+	win := self open.
+	(Smalltalk at: #P9Sketchbook ifAbsent: [nil]) ifNotNil: [:c | c openAtCorner].
+	^ win! !
 
 !P9Welcome class methodsFor: 'opening' stamp: 'hp9 12/1/2026'!
 resetShown
@@ -671,6 +681,7 @@ text
 Squeak Smalltalk 4.5 runs here as a native 9front program, talking to Plan 9 the way Plan 9 programs do: through files and namespaces (Eckhardt, "Why Squeak on Plan 9 is Interesting").
 
 The Apps menu (top bar) has:
+- Sketchbook: drawings you change while they run; each is a method, and so a file
 - Plan 9 Namespace: browse /dev, /net, /proc, /srv... and write ctl files
 - Plan 9 Stats: live graphs from /dev/sysstat and /dev/swap
 - Plan 9 Rc: an rc shell window
@@ -688,7 +699,7 @@ squeakfs    (mount it on /mnt/squeak)
 st ''3 + 4''    (evaluate Smalltalk)
 ls /mnt/squeak/classes | wc -l
 cat /mnt/squeak/classes/Plan9/methods/files/open:mode:
-acme /mnt/squeak/classes/P9Stats/methods/drawing/drawOn:    (Put recompiles)
+acme /mnt/squeak/classes/P9Sketches/methods/sketches/tree    (Put: the Sketchbook draws it again)
 cat /mnt/squeak/transcript    (follows the Transcript)
 ls /mnt/squeak/windows; echo collapse >/mnt/squeak/windows/1/ctl
 '! !

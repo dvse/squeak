@@ -123,6 +123,14 @@ evaluates its arguments as one Smalltalk expression in the running Squeak, throu
 .BR /mnt/squeak/eval ,
 mounting it first if need be, and prints the result.
 An error is printed and is the exit status.
+.PP
+The interpreter has these plugins built in: BitBlt, B2D (Balloon), File, Socket, Plan9,
+MiscPrimitive (comparing, hashing and searching strings), LargeIntegers, Zip (PNG and gzip),
+FloatArray, Matrix2x3, BMPReadWriter, DSAPrims (SHA-1) and JPEGReader;
+.B Smalltalk listBuiltinModules
+lists them.
+A primitive of a plugin that is not there fails without a message, and the image runs the
+Smalltalk written beside it, some hundred times slower.
 .SS Packages
 The image has these packages (sources in
 .BR /sys/lib/squeak/*.st ):
@@ -170,12 +178,37 @@ and
 drag one to move the window, click to make it current, Tile and Cascade), and
 .I Squeak on HyperPlan9
 (a workspace of examples).
+.TP
+.B Plan9-Sketchbook
+.I Sketchbook
+in the Apps menu: drawings made by a turtle, drawn again as their code changes.
+Each sketch is a method of class
+.B P9Sketches
+in the protocol
+.BR sketches ,
+and so a file,
+.BI /mnt/squeak/classes/P9Sketches/methods/sketches/ name\f1.
+Accepting a sketch's code in Squeak, or writing its file (Put in
+.IR acme (1);
+Edit in acme opens one on it), draws it again; a file made or removed there
+adds or removes a sketch.
+A sketch that asks for the time or the mouse is run again and again, while its window is in front.
+An error, or a run longer than three seconds, stops a sketch and is shown under the picture.
+Class
+.BR P9Turtle 's
+comment (the Words button) lists what a turtle can do.
+Save picture writes the picture to
+.BI /tmp/ name .bit\f1,
+an
+.IR image (6)
+file.
 .SH EXAMPLES
 .EX
 % run_squeak
 % st '3 + 4'
 7
 % cat /mnt/squeak/classes/P9Stats/methods/sampling/sample
+% acme /mnt/squeak/classes/P9Sketches/methods/sketches/tree
 % echo collapse >/mnt/squeak/windows/1/ctl
 % cat /mnt/squeak/transcript &
 .EE

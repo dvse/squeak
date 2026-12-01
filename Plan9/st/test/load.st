@@ -2,7 +2,7 @@
 logged to /work/o/load.log as a FAIL line and the VM quits: headless, a debugger would hang."
 | log |
 log := [:s | | f | f := FileStream fileNamed: '/work/o/load.log'. f setToEnd; nextPutAll: s; nextPut: Character lf; close].
-#('Plan9-Core' 'Plan9-Squeakfs' 'Plan9-Apps') do: [:n | | path |
+#('Plan9-Core' 'Plan9-Squeakfs' 'Plan9-Apps' 'Plan9-Sketchbook') do: [:n | | path |
 	path := '/work/', n, '.st'.
 	(FileDirectory default fileExists: path) ifTrue: [
 		[(FileStream readOnlyFileNamed: path) fileIn]
