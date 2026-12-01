@@ -63,8 +63,11 @@ the first time, and again when
 changes, keeping the old copy under a name with the old version.
 It binds
 .B /sys/lib/squeak
-behind that directory for the sources file, and sets Squeak's fonts to the sizes nearest the height of
-.BR $font .
+behind that directory for the sources file, and sizes Squeak's fonts to match
+.BR $font 's
+line height (without
+.BR $font ,
+1/52 of the screen's height); window sizes grow with them.
 In a
 .IR rio (1)
 window it opens Squeak in a new window, 3/5 of the screen each way

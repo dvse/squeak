@@ -7,10 +7,10 @@
 # stays in /sys/lib/squeak and is bound in behind them. The VM takes the image name
 # relative to the current directory, so it runs there.
 #
-# Squeak follows the system font: its UI fonts are set at each start to the sizes whose pixel
-# height is nearest the height of $font (the first number of a Plan 9 font file), by a
-# startup script the image files in (Squeak runs the document named after the image). Its
-# window is 3/5 of the screen each way ($squeakwindow, read by the VM).
+# Squeak follows the system font: a startup script the image files in sets its UI fonts (the
+# TrueType Bitstream Vera families, made at any size) to match $font's line height, and opens
+# the welcome workspace the first time, after the fonts are set. Its window is 3/5 of the
+# screen each way ($squeakwindow, read by the VM).
 rfork e
 lib=/sys/lib/squeak
 img=Squeak4.5-hp9
@@ -42,12 +42,6 @@ if(! test -f $dir/$img.image){
 	exit 'no image'
 }
 
-# The system font's height in pixels (16 when there is no $font).
-px=16
-if(! ~ $#font 0 && test -f $font){
-	h=`{read $font}
-	if(~ $h(1) [0-9]*) px=$h(1)
-}
 # 3/5 of the screen (rio's /dev/screen: chan, then the rectangle).
 s=`{read -c 60 /dev/screen >[2]/dev/null}
 if(~ $#s 5 && ~ $s(4) [0-9]* && ~ $s(5) [0-9]*)
@@ -56,29 +50,51 @@ if not
 	squeakwindow=(-dx 800 -dy 600)
 squeakwindow=$"squeakwindow
 
+# The text height in pixels: that of the system font (the first number of a Plan 9 font file),
+# else (no $font, as in HyperPlan9's console) about 1/52 of the screen's height, at least 16.
+px=16
+if(! ~ $#font 0 && test -f $font){
+	h=`{read $font}
+	if(~ $h(1) [0-9]*) px=$h(1)
+}
+if not if(~ $#s 5 && ~ $s(5) [0-9]*){
+	px=`{echo 'int(('$s(5)-$s(3)')/52)' | hoc}
+	if(test $px -lt 16) px=16
+}
+
 cat >$dir/hp9fonts.st <<EOF
-| target pick |
-target := $px.
-pick := [:family :height | | style best |
+"Squeak's fonts to match the system font, whose line is px pixels high. Vera's glyphs are
+larger than Lucida's for the same line height, so match the glyphs: 0.7 points per pixel of
+line. The TrueType families make any size; other families give their nearest size."
+| px pt make |
+px := $px.
+pt := (px * 7 / 10) rounded max: 9.
+make := [:family :size | | style f |
 	style := TextStyle named: family.
 	style isNil ifFalse: [
-		best := style fontArray first.
-		style fontArray do: [:f | (f height - height) abs < (best height - height) abs ifTrue: [best := f]]].
-	best].
-#(	(setSystemFontTo: BitstreamVeraSans 1)
-	(setListFontTo: BitstreamVeraSans 1)
-	(setMenuFontTo: BitstreamVeraSans 1)
-	(setWindowTitleFontTo: BitstreamVeraSansBold 1)
-	(setCodeFontTo: BitstreamVeraSansMono 1)
-	(setButtonFontTo: BitstreamVeraSans 1)
-	(setFlapsFontTo: BitstreamVeraSans 1)
-	(setHaloLabelFontTo: BitstreamVeraSans 1)
-	(setEToysFontTo: BitstreamVeraSansBold 1)
-	(setPaintBoxButtonFontTo: BitstreamVeraSansBold 1)
-	(setBalloonHelpFontTo: BitstreamVeraSans 0.8)) do: [:spec | | font |
-		font := pick value: (spec at: 2) value: target * (spec at: 3).
-		font isNil ifFalse: [Preferences perform: (spec at: 1) with: font]].
+		f := style fontArray detect: [:x | x pointSize = size] ifNone: [nil].
+		(f isNil and: [style fontArray first class name = #TTCFont])
+			ifTrue: [f := style addNewFontSize: size].
+		f isNil ifTrue: [
+			f := style fontArray first.
+			style fontArray do: [:x | (x pointSize - size) abs < (f pointSize - size) abs ifTrue: [f := x]]]].
+	f].
+{	{#setSystemFontTo:. #BitstreamVeraSans. pt. 0}.
+	{#setListFontTo:. #BitstreamVeraSans. pt. 0}.
+	{#setMenuFontTo:. #BitstreamVeraSans. pt. 0}.
+	{#setWindowTitleFontTo:. #BitstreamVeraSans. pt. 1}.
+	{#setCodeFontTo:. #BitstreamVeraSansMono. pt. 0}.
+	{#setButtonFontTo:. #BitstreamVeraSans. pt. 0}.
+	{#setFlapsFontTo:. #BitstreamVeraSans. pt. 0}.
+	{#setHaloLabelFontTo:. #BitstreamVeraSans. pt. 0}.
+	{#setEToysFontTo:. #BitstreamVeraSans. pt. 1}.
+	{#setPaintBoxButtonFontTo:. #BitstreamVeraSans. pt. 1}.
+	{#setBalloonHelpFontTo:. #BitstreamVeraSans. (pt * 0.85) rounded. 0}} do: [:spec | | font |
+		font := make value: (spec at: 2) value: (spec at: 3).
+		(font notNil and: [(spec at: 4) ~= 0]) ifTrue: [font := font emphasized: (spec at: 4)].
+		font isNil ifFalse: [[Preferences perform: (spec at: 1) with: font] on: Error do: [:e | ]]].
 World restoreMorphicDisplay.
+(Smalltalk at: #P9Welcome ifAbsent: [nil]) ifNotNil: [:c | c showOnce].
 !
 EOF
 # Squeak runs in its own namespace: $dir with create, then $lib behind it for the sources file

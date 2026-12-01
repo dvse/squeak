@@ -34,7 +34,7 @@ Morph subclass: #P9RioMap
 
 Object subclass: #P9Welcome
 	instanceVariableNames: ''
-	classVariableNames: ''
+	classVariableNames: 'Shown'
 	poolDictionaries: ''
 	category: 'Plan9-Apps'!
 
@@ -80,7 +80,7 @@ setPath: aPath
 buildWith: builder
 	| win kids button |
 	win := builder pluggableWindowSpec new.
-	win model: self; label: 'Plan 9 Namespace'; extent: 760 @ 520.
+	win model: self; label: 'Plan 9 Namespace'; extent: (Plan9 scaled: 760 @ 520).
 	kids := OrderedCollection new.
 	kids add: (builder pluggableInputFieldSpec new
 		model: self; getText: #path; setText: #path:; frame: (0 @ 0 corner: 1 @ 0.07); yourself).
@@ -263,7 +263,7 @@ setDir: aPath
 buildWith: builder
 	| win kids |
 	win := builder pluggableWindowSpec new.
-	win model: self; label: 'Plan 9 Rc'; extent: 640 @ 420.
+	win model: self; label: 'Plan 9 Rc'; extent: (Plan9 scaled: 640 @ 420).
 	kids := OrderedCollection new.
 	kids add: (builder pluggableTextSpec new
 		model: self; getText: #output; setText: nil; selection: #outputSelection;
@@ -331,7 +331,7 @@ windowIsClosing
 
 !P9Stats class methodsFor: 'opening' stamp: 'hp9 12/1/2026'!
 open
-	^ (self new extent: 460 @ 330; yourself) openInWindowLabeled: 'Plan 9 Stats'! !
+	^ (self new extent: (Plan9 scaled: 460 @ 330); yourself) openInWindowLabeled: 'Plan 9 Stats'! !
 
 !P9Stats class methodsFor: 'drawing' stamp: 'hp9 12/1/2026'!
 meters
@@ -432,7 +432,7 @@ open
 		buttons addMorphBack: (SimpleButtonMorph new label: (b at: 1); target: map; actionSelector: (b at: 2); yourself)].
 	win addMorph: buttons frame: (0 @ 0 corner: 1 @ 0.1).
 	win addMorph: map frame: (0 @ 0.1 corner: 1 @ 1).
-	win extent: 560 @ 420.
+	win extent: (Plan9 scaled: 560 @ 420).
 	^ win openInWorld! !
 
 !P9RioMap methodsFor: 'initialization' stamp: 'hp9 12/1/2026'!
@@ -460,7 +460,7 @@ refresh
 	"rio's windows: /dev/wsys/n/wctl reads minx miny maxx maxy current|notcurrent visible|hidden.
 	Read it once per open: rio answers the first read and blocks the next until the window changes."
 	(P9File named: '/dev/wsys') isDirectory ifFalse: [
-		message := 'Rio Map shows rio''s windows: open Squeak in a rio window (run_squeak).'.
+		message := 'Rio Map needs rio: run_squeak in a rio window.'.
 		windows := #().
 		^ self changed].
 	message := nil.
@@ -636,39 +636,61 @@ peekHeader
 
 !P9Welcome class methodsFor: 'opening' stamp: 'hp9 12/1/2026'!
 open
-	| w |
+	| w win |
 	w := Workspace new.
 	w contents: (Plan9 toSqueakLines: self text).
-	^ w openLabel: 'Squeak on HyperPlan9'! !
+	w openLabel: 'Squeak on HyperPlan9'.
+	win := World submorphs detect: [:m | (m isKindOf: SystemWindow) and: [m model == w]] ifNone: [nil].
+	win ifNotNil: [win extent: (Plan9 scaled: 620 @ 470); position: (Plan9 scaled: 40 @ 40)].
+	^ win! !
+
+!P9Welcome class methodsFor: 'opening' stamp: 'hp9 12/1/2026'!
+showOnce
+	"Open the welcome workspace the first time this image starts (run_squeak's startup script
+	calls this once the fonts are set, so the window is made with them)."
+	Shown == true ifTrue: [^ nil].
+	Shown := true.
+	^ self open! !
+
+!P9Welcome class methodsFor: 'opening' stamp: 'hp9 12/1/2026'!
+resetShown
+	Shown := nil! !
+
+!Plan9 class methodsFor: 'ui' stamp: 'hp9 12/1/2026'!
+scaled: aPoint
+	"aPoint (a window size made for Squeak's stock 14-pixel text) for the text size in use, at most
+	9/10 of the screen."
+	| h |
+	h := [Preferences standardDefaultTextFont height] on: Error do: [:e | 14].
+	^ ((aPoint * ((h / 14.0) max: 1)) rounded min: (World extent * 0.9) rounded) max: aPoint // 2! !
 
 !P9Welcome class methodsFor: 'opening' stamp: 'hp9 12/1/2026'!
 text
 	^ 'Squeak on HyperPlan9
 
-Squeak Smalltalk 4.5 runs here as a native 9front program, talking to Plan 9 the way Plan 9
-programs do: through files and namespaces (Eckhardt, "Why Squeak on Plan 9 is Interesting").
+Squeak Smalltalk 4.5 runs here as a native 9front program, talking to Plan 9 the way Plan 9 programs do: through files and namespaces (Eckhardt, "Why Squeak on Plan 9 is Interesting").
 
 The Apps menu (top bar) has:
-  Plan 9 Namespace   browse /dev, /net, /proc, /srv... and write ctl files
-  Plan 9 Stats       live graphs from /dev/sysstat and /dev/swap
-  Plan 9 Rc          an rc shell window
-  Rio Map            rio''s windows in miniature: drag to move, click to raise, Tile
+- Plan 9 Namespace: browse /dev, /net, /proc, /srv... and write ctl files
+- Plan 9 Stats: live graphs from /dev/sysstat and /dev/swap
+- Plan 9 Rc: an rc shell window
+- Rio Map: rio''s windows in miniature; drag to move, click to raise, Tile
 
 From Smalltalk (select a line and do it, cmd-d; print it, cmd-p):
-  (P9File named: ''/dev/sysname'') contents.
-  Plan9 rc: ''ls -l /dev | sed 5q''.
-  (P9File named: ''/dev/label'') ctl: ''Squeak!!''.
-  (Plan9 dirList: ''/net'') collect: [:d | d name].
-  Plan9 ns.
+(P9File named: ''/dev/sysname'') contents.
+Plan9 rc: ''ls -l /dev | sed 5q''.
+(P9File named: ''/dev/label'') ctl: ''Squeak!!''.
+(Plan9 dirList: ''/net'') collect: [:d | d name].
+Plan9 ns.
 
 Squeak serves itself as a file tree (squeakfs). In an rc window:
-  squeakfs                          mount it on /mnt/squeak
-  st ''3 + 4''                        evaluate Smalltalk
-  ls /mnt/squeak/classes | wc -l
-  cat /mnt/squeak/classes/Plan9/methods/files/open:mode:
-  acme /mnt/squeak/classes/P9Stats/methods/drawing/drawOn:   (Put recompiles)
-  cat /mnt/squeak/transcript        follows the Transcript
-  ls /mnt/squeak/windows; echo collapse >/mnt/squeak/windows/1/ctl
+squeakfs    (mount it on /mnt/squeak)
+st ''3 + 4''    (evaluate Smalltalk)
+ls /mnt/squeak/classes | wc -l
+cat /mnt/squeak/classes/Plan9/methods/files/open:mode:
+acme /mnt/squeak/classes/P9Stats/methods/drawing/drawOn:    (Put recompiles)
+cat /mnt/squeak/transcript    (follows the Transcript)
+ls /mnt/squeak/windows; echo collapse >/mnt/squeak/windows/1/ctl
 '! !
 
 "Register the apps in the Apps menu (and World > open...)."
