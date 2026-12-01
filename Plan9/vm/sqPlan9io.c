@@ -128,9 +128,11 @@ sqInt ioExitWithErrorCode(int code) {
 static int lastInterruptCheck = 0;
 sqInt setInterruptCheckCounter(sqInt value);
 
+sqInt getNextWakeupTick(void);
+
 sqInt ioRelinquishProcessorForMicroseconds(sqInt microSeconds) {
 	long ms = microSeconds / 1000;
-	int now;
+	int now, wake;
 
 	/* the idle process asks for ~1 ms at a time; input and async reads signal semaphores
 	   from other procs, so a short sleep only delays them by that much */
@@ -138,9 +140,27 @@ sqInt ioRelinquishProcessorForMicroseconds(sqInt microSeconds) {
 		ms = 1;
 	if (ms > 10)
 		ms = 10;
+	/* The interpreter looks at its timer (the next Delay to expire) only in an interrupt
+	   check, and the idle loop runs too few bytecodes to reach one by counting. So do not
+	   sleep past the timer, and ask for a check as soon as it is due: without this a Delay
+	   waited up to 40 ms too long, and Morphic (which waits 20 ms between cycles) ran at
+	   about 22 cycles a second. */
+	now = ioMSecs() & 0x1FFFFFFF;	/* (MillisecondClockMask) */
+	wake = getNextWakeupTick();
+	if (wake != 0) {
+		if (wake <= now) {
+			setInterruptCheckCounter(-1000);
+			lastInterruptCheck = now;
+			return 0;
+		}
+		if (wake - now < ms)
+			ms = wake - now;
+	}
 	sleep(ms);
-	now = ioMSecs();
-	if (now - lastInterruptCheck > (1000/25)) {	/* avoid thrashing intr checks from 1ms loop in idle proc  */
+	now = ioMSecs() & 0x1FFFFFFF;
+	if ((wake != 0 && now >= wake)
+	|| now - lastInterruptCheck > (1000/25) || now < lastInterruptCheck) {
+		/* (else: avoid thrashing intr checks from the 1 ms loop in the idle proc) */
 		setInterruptCheckCounter(-1000);	/* ensure timely poll for semaphore activity */
 		lastInterruptCheck = now;
 	}

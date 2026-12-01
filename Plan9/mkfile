@@ -13,7 +13,14 @@ INCLUDES=-I$CROSS_PLUGIN_DIR/FilePlugin -I$CROSS_PLUGIN_DIR/SocketPlugin -I$CROS
 CFLAGS=-+ -p $INCLUDES -DSQUEAK_BUILTIN_PLUGIN
 
 INTERP_NAMES=interp
-PLUGIN_NAMES=BitBltPlugin/BitBltPlugin B2DPlugin/B2DPlugin FilePlugin/FilePlugin SocketPlugin/SocketPlugin
+# The internal plugins. Without MiscPrimitivePlugin, LargeIntegers and ZipPlugin the image
+# falls back to Smalltalk for string comparison, hashing and searching, large integers,
+# and compression (PNG, gzip): each some hundred times slower. These eight are from the
+# Squeak 4.10.2 unix VM source release (unix/src/vm/intplugins, VMMaker 4.9.8).
+PLUGIN_NAMES=BitBltPlugin/BitBltPlugin B2DPlugin/B2DPlugin FilePlugin/FilePlugin SocketPlugin/SocketPlugin \
+			 MiscPrimitivePlugin/MiscPrimitivePlugin LargeIntegers/LargeIntegers ZipPlugin/ZipPlugin \
+			 FloatArrayPlugin/FloatArrayPlugin Matrix2x3Plugin/Matrix2x3Plugin \
+			 BMPReadWriterPlugin/BMPReadWriterPlugin DSAPrims/DSAPrims JPEGReaderPlugin/JPEGReaderPlugin
 PLATFORM_NAMES=sqPlan9ExternalPrims sqPlan9clip osExports sqPlan9io sqPlan9prof \
 			   sqPlan9main p9display
 PLATFORM_PLUGIN_NAMES=FilePlugin/sqPlan9file SocketPlugin/sqPlan9socket Plan9Plugin/Plan9Plugin
