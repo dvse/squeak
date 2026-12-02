@@ -1,7 +1,14 @@
 "Plan9-Core: Plan 9 from Smalltalk, through files and namespaces only (HyperPlan9, dvse/squeak
 branch hyperplan9). Plan9 holds the primitives of the VM's Plan9Plugin (Plan9/plugins/Plan9Plugin);
 P9File, P9Fd and P9Dir are files, descriptors and stat records; P9AsyncReader reads without
-blocking the image; P9Command runs rc. Strings cross into Plan 9 as UTF-8."!
+blocking the image; P9Command runs rc. Strings cross into Plan 9 as UTF-8.
+
+P9Wm is the window manager as the image sees it: pwm's files (/mnt/wm), else rio's own
+(/dev/wm). It reads the theme, follows the events file (one Smalltalk process, woken by the VM:
+nothing polls) and tells its dependents, in the UI process, what changed. P9Theme is a theme:
+pwm's colour roles, parsed from the theme file or built in (acme, dark, rio). P9WmState is
+pwm's state file parsed: its workspaces, frames (tiles, each a stack of tabs) and windows.
+P9ClipboardInterpreter makes the snarf buffer Plan 9 text: UTF-8, lines ending in newline."!
 
 Error subclass: #P9Error
 	instanceVariableNames: ''
@@ -41,6 +48,30 @@ Object subclass: #P9AsyncReader
 
 Object subclass: #P9Command
 	instanceVariableNames: 'command dir pid stdin stdout reader'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'Plan9-Core'!
+
+Object subclass: #P9Theme
+	instanceVariableNames: 'name roles'
+	classVariableNames: 'Current'
+	poolDictionaries: ''
+	category: 'Plan9-Core'!
+
+Model subclass: #P9Wm
+	instanceVariableNames: 'dir process reader events pending label'
+	classVariableNames: 'Default'
+	poolDictionaries: ''
+	category: 'Plan9-Core'!
+
+Object subclass: #P9WmState
+	instanceVariableNames: 'ws layout screen focusFrame focusWin workspaces frames windows barh'
+	classVariableNames: ''
+	poolDictionaries: ''
+	category: 'Plan9-Core'!
+
+UTF8ClipboardInterpreter subclass: #P9ClipboardInterpreter
+	instanceVariableNames: ''
 	classVariableNames: ''
 	poolDictionaries: ''
 	category: 'Plan9-Core'!
@@ -755,3 +786,599 @@ command
 closeOutput
 	reader ifNotNil: [reader stop. reader := nil].
 	stdout ifNotNil: [[Plan9 close: stdout] on: P9Error do: [:e | ]. stdout := nil]! !
+
+!Plan9 class methodsFor: 'environment' stamp: 'hp9 12/2/2026'!
+headless
+	"Was the VM started without a display (-headless, or $squeakheadless)? Then the window it
+	runs in is somebody else's: not ours to label."
+	| e a |
+	e := self env: 'squeakheadless'.
+	(e notNil and: [e notEmpty and: [e ~= '0']]) ifTrue: [^ true].
+	1 to: 8 do: [:i |
+		a := Smalltalk getSystemAttribute: i negated.
+		a ifNil: [^ false].
+		a = '-headless' ifTrue: [^ true]].
+	^ false! !
+
+!P9AsyncReader methodsFor: 'closing' stamp: 'hp9 12/2/2026'!
+forget
+	"The VM that was reading is gone (the image was saved, and has started again): give up
+	the semaphore without asking the new VM to stop a read it never started."
+	atEnd ifFalse: [self released]! !
+
+!P9Theme class methodsFor: 'palettes' stamp: 'hp9 12/2/2026'!
+palettes
+	"pwm's themes (rio/wm.c), role by role, for when there is no window manager to ask."
+	^ #(
+		(acme (bg '6C8082') (bg2 '637678') (bg3 '758A8C') (barbg 'EAFFFF') (barhi '9EEEEE')
+			(#'barhi_inact' 'CBEAEA') (barbord '88AAAA') (bartext '000000') (barmuted '425B5B')
+			(actbord '55AAAA') (inactbord '8FB4B4') (tagbox '8888CC') (modbox '000099')
+			(accent '448888') (winbg 'FFFFEA') (wintext '000000') (winhigh 'EEEE9E')
+			(winbord '99994C'))
+		(dark (bg '161D21') (bg2 '222D32') (bg3 '10161A') (barbg '1E292E') (barhi '2C5257')
+			(#'barhi_inact' '29393E') (barbord '3F575C') (bartext 'EAF2F2') (barmuted '9AB0B2')
+			(actbord '5FB2B2') (inactbord '4A6166') (tagbox '7C7CC6') (modbox 'A6C8FF')
+			(accent '78CCCC') (winbg '192125') (wintext 'E4ECEC') (winhigh '345C66')
+			(winbord '4A6368'))
+		(rio (bg '777777') (bg2 '6E6E6E') (bg3 '808080') (barbg 'EFF5F5') (barhi '9EEEEE')
+			(#'barhi_inact' 'D2E4E4') (barbord '7DA8A8') (bartext '000000') (barmuted '3A5252')
+			(actbord '55AAAA') (inactbord '8FBDBD') (tagbox '55AAAA') (modbox '266B6B')
+			(accent '3B7A7A') (winbg 'FFFFFF') (wintext '000000') (winhigh 'CCCCCC')
+			(winbord '999999')))! !
+
+!P9Theme class methodsFor: 'instance creation' stamp: 'hp9 12/2/2026'!
+named: aName
+	"The built-in theme of that name (acme, dark, rio); acme's colours under any other name."
+	| spec t |
+	spec := self palettes detect: [:p | p first = aName asSymbol] ifNone: [self palettes first].
+	t := self new setName: aName asSymbol.
+	spec allButFirst do: [:pair | t at: pair first putHex: pair last].
+	^ t! !
+
+!P9Theme class methodsFor: 'instance creation' stamp: 'hp9 12/2/2026'!
+parse: aString
+	"The theme a theme file describes (/mnt/wm/theme, /dev/wm/theme): a line `theme NAME',
+	then lines `color ROLE RRGGBBAA'. A role the text leaves out keeps the named theme's
+	colour, so an older window manager, or a shorter file, still gives a whole theme."
+	| t name |
+	name := #acme.
+	aString lines do: [:line | | w |
+		w := line substrings.
+		(w size >= 2 and: [w first = 'theme']) ifTrue: [name := w second asSymbol]].
+	t := self named: name.
+	aString lines do: [:line | | w |
+		w := line substrings.
+		(w size >= 3 and: [w first = 'color']) ifTrue: [t at: w second asSymbol putHex: w third]].
+	^ t! !
+
+!P9Theme class methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+current
+	"The theme Squeak is dressed in: the window manager's (P9Wm), acme's until it says."
+	^ Current ifNil: [Current := self named: #acme]! !
+
+!P9Theme class methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+current: aTheme
+	Current := aTheme! !
+
+!P9Theme methodsFor: 'initialization' stamp: 'hp9 12/2/2026'!
+setName: aSymbol
+	name := aSymbol.
+	roles ifNil: [roles := IdentityDictionary new]! !
+
+!P9Theme methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+name
+	^ name! !
+
+!P9Theme methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+roles
+	^ roles! !
+
+!P9Theme methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+at: role
+	"The colour of a role (a Symbol, as the theme file names it); gray for one not known."
+	^ roles at: role ifAbsent: [Color gray]! !
+
+!P9Theme methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+at: role putHex: hex
+	"RRGGBB, or RRGGBBAA (the alpha is not used: every role is opaque)."
+	| v |
+	hex size < 6 ifTrue: [^ self].
+	((hex first: 6) allSatisfy: [:c | '0123456789abcdefABCDEF' includes: c]) ifFalse: [^ self].
+	v := Integer readFrom: (hex first: 6) asUppercase base: 16.
+	roles at: role put: (Color
+		r: ((v bitShift: -16) bitAnd: 255)
+		g: ((v bitShift: -8) bitAnd: 255)
+		b: (v bitAnd: 255)
+		range: 255)! !
+
+!P9Theme methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+hex: role
+	"RRGGBB, as the theme file writes it."
+	| c |
+	c := self at: role.
+	^ String streamContents: [:st |
+		{c red. c green. c blue} do: [:x |
+			st nextPutAll: (((x * 255) rounded printStringBase: 16) padded: #left to: 2 with: $0)]]! !
+
+!P9Theme methodsFor: 'roles' stamp: 'hp9 12/2/2026'!
+bg
+	"The desk."
+	^ self at: #bg! !
+
+!P9Theme methodsFor: 'roles' stamp: 'hp9 12/2/2026'!
+bg2
+	"The desk, its second shade."
+	^ self at: #bg2! !
+
+!P9Theme methodsFor: 'roles' stamp: 'hp9 12/2/2026'!
+bg3
+	"The desk, its third shade."
+	^ self at: #bg3! !
+
+!P9Theme methodsFor: 'roles' stamp: 'hp9 12/2/2026'!
+barbg
+	"The quiet plane of bars and tags."
+	^ self at: #barbg! !
+
+!P9Theme methodsFor: 'roles' stamp: 'hp9 12/2/2026'!
+barhi
+	"A lit slab: the frame or tab in front, a selection in a bar."
+	^ self at: #barhi! !
+
+!P9Theme methodsFor: 'roles' stamp: 'hp9 12/2/2026'!
+barbord
+	"The rule under a bar and between its parts."
+	^ self at: #barbord! !
+
+!P9Theme methodsFor: 'roles' stamp: 'hp9 12/2/2026'!
+bartext
+	"Text on a bar or a slab."
+	^ self at: #bartext! !
+
+!P9Theme methodsFor: 'roles' stamp: 'hp9 12/2/2026'!
+barmuted
+	"Quieter text on a bar."
+	^ self at: #barmuted! !
+
+!P9Theme methodsFor: 'roles' stamp: 'hp9 12/2/2026'!
+actbord
+	"The outline of the frame in front."
+	^ self at: #actbord! !
+
+!P9Theme methodsFor: 'roles' stamp: 'hp9 12/2/2026'!
+inactbord
+	"The outline of the others."
+	^ self at: #inactbord! !
+
+!P9Theme methodsFor: 'roles' stamp: 'hp9 12/2/2026'!
+tagbox
+	"The border of a tag box (acme's button)."
+	^ self at: #tagbox! !
+
+!P9Theme methodsFor: 'roles' stamp: 'hp9 12/2/2026'!
+modbox
+	"The core of a tag box whose text is modified."
+	^ self at: #modbox! !
+
+!P9Theme methodsFor: 'roles' stamp: 'hp9 12/2/2026'!
+accent
+	"The darkest hairline: a popup's outline."
+	^ self at: #accent! !
+
+!P9Theme methodsFor: 'roles' stamp: 'hp9 12/2/2026'!
+winbg
+	"Paper: a window's text ground."
+	^ self at: #winbg! !
+
+!P9Theme methodsFor: 'roles' stamp: 'hp9 12/2/2026'!
+wintext
+	"Text on paper."
+	^ self at: #wintext! !
+
+!P9Theme methodsFor: 'roles' stamp: 'hp9 12/2/2026'!
+winhigh
+	"A selection on paper."
+	^ self at: #winhigh! !
+
+!P9Theme methodsFor: 'roles' stamp: 'hp9 12/2/2026'!
+winbord
+	"A window's scroll trough and rules."
+	^ self at: #winbord! !
+
+!P9Theme methodsFor: 'roles' stamp: 'hp9 12/2/2026'!
+barhiInact
+	"An unlit slab: a frame or tab that is not in front."
+	^ self at: #'barhi_inact'! !
+
+!P9Theme methodsFor: 'derived' stamp: 'hp9 12/2/2026'!
+isDark
+	"Light text on dark paper?"
+	^ self winbg luminance < 0.5! !
+
+!P9Theme methodsFor: 'derived' stamp: 'hp9 12/2/2026'!
+winmuted
+	"Quieter text on paper: notes, hints, a list's detail."
+	^ self wintext mixed: 0.58 with: self winbg! !
+
+!P9Theme methodsFor: 'derived' stamp: 'hp9 12/2/2026'!
+winrule
+	"A hairline on paper: between panes, around a field."
+	^ self winbord mixed: 0.55 with: self winbg! !
+
+!P9Theme methodsFor: 'derived' stamp: 'hp9 12/2/2026'!
+tone: aColor
+	"aColor as an ink on this theme's paper: kept on light paper, lifted toward the text
+	colour on dark, so a hue chosen against white still reads."
+	self isDark ifFalse: [^ aColor].
+	aColor luminance > 0.6 ifTrue: [^ aColor].
+	^ (Color h: aColor hue s: (aColor saturation * 0.55) v: 0.92) mixed: 0.8 with: self wintext! !
+
+!P9Theme methodsFor: 'comparing' stamp: 'hp9 12/2/2026'!
+= other
+	^ (other isKindOf: P9Theme) and: [name = other name and: [roles = other roles]]! !
+
+!P9Theme methodsFor: 'comparing' stamp: 'hp9 12/2/2026'!
+hash
+	^ name hash! !
+
+!P9Theme methodsFor: 'printing' stamp: 'hp9 12/2/2026'!
+printOn: aStream
+	aStream nextPutAll: 'P9Theme('; nextPutAll: name; nextPut: $)! !
+
+!P9Wm class methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+default
+	^ Default ifNil: [Default := self new]! !
+
+!P9Wm class methodsFor: 'system startup' stamp: 'hp9 12/2/2026'!
+startUp: resuming
+	"A new session: find the window manager again (the files of the last session went with
+	its VM), take its theme, follow its events."
+	resuming ifFalse: [^ self].
+	self default forget; attach.
+	P9ClipboardInterpreter install! !
+
+!P9Wm class methodsFor: 'system startup' stamp: 'hp9 12/2/2026'!
+shutDown: quitting
+	quitting ifTrue: [Default ifNotNil: [:w | w detach]]! !
+
+!P9Wm methodsFor: 'initialization' stamp: 'hp9 12/2/2026'!
+initialize
+	super initialize.
+	pending := #()! !
+
+!P9Wm methodsFor: 'attaching' stamp: 'hp9 12/2/2026'!
+attach
+	"Find the window manager, make its theme the current one, follow its events."
+	self attachTo: self locate! !
+
+!P9Wm methodsFor: 'attaching' stamp: 'hp9 12/2/2026'!
+attachTo: aDirectory
+	"Follow the window manager whose files are in aDirectory (nil: none): pwm on /mnt/wm, rio
+	on /dev/wm, or a stand-in (the tests: plain files named theme, state, ctl and events).
+	If its theme is not the current one, the dependents hear of it."
+	self detach.
+	dir := aDirectory.
+	self readTheme ifTrue: [WorldState addDeferredUIMessage: [self changed: #theme]].
+	self follow! !
+
+!P9Wm methodsFor: 'attaching' stamp: 'hp9 12/2/2026'!
+locate
+	"pwm's files: /mnt/wm, mounting /srv/pwm there if nobody has (run_squeak does). Else
+	rio's own, which every rio window has: /dev/wm, the theme and its events. Else nil."
+	(P9File named: '/mnt/wm/ctl') exists ifTrue: [^ '/mnt/wm'].
+	((P9File named: '/srv/pwm') exists and: [(P9File named: '/mnt/wm') exists]) ifTrue: [
+		[Plan9 mountSrv: 'pwm' onto: '/mnt/wm'] on: P9Error do: [:e | ].
+		(P9File named: '/mnt/wm/ctl') exists ifTrue: [^ '/mnt/wm']].
+	(P9File named: '/dev/wm/theme') exists ifTrue: [^ '/dev/wm'].
+	^ nil! !
+
+!P9Wm methodsFor: 'attaching' stamp: 'hp9 12/2/2026'!
+detach
+	"Stop following (the theme stays as it is)."
+	| p |
+	p := process.
+	process := nil.
+	p ifNotNil: [p terminate].
+	self closeEvents! !
+
+!P9Wm methodsFor: 'attaching' stamp: 'hp9 12/2/2026'!
+forget
+	"The image has started in a new VM: the reader and the file of the last session are
+	gone, and their numbers may by now be somebody else's."
+	| p |
+	reader ifNotNil: [:r | reader := nil. r forget].
+	events := nil.
+	label := nil.
+	p := process.
+	process := nil.
+	p ifNotNil: [p terminate]! !
+
+!P9Wm methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+dir
+	"Where the window manager's files are (/mnt/wm, /dev/wm), or nil."
+	^ dir! !
+
+!P9Wm methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+isPwm
+	"pwm, with its state and ctl files? (Not rio alone, whose windows have only the theme
+	and its events.)"
+	^ dir notNil and: [dir ~= '/dev/wm']! !
+
+!P9Wm methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+isFollowing
+	^ process notNil and: [process isTerminated not]! !
+
+!P9Wm methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+themeText
+	dir ifNil: [^ nil].
+	^ [(P9File named: dir, '/theme') contents] on: P9Error do: [:e | nil]! !
+
+!P9Wm methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+stateText
+	"pwm's state file: its workspaces, frames and windows. nil without pwm."
+	self isPwm ifFalse: [^ nil].
+	^ [(P9File named: dir, '/state') contents] on: P9Error do: [:e | nil]! !
+
+!P9Wm methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+readTheme
+	"Make the window manager's theme the current one. Answer whether that changed it."
+	| text new |
+	text := self themeText.
+	text ifNil: [^ false].
+	new := P9Theme parse: text.
+	new = P9Theme current ifTrue: [^ false].
+	P9Theme current: new.
+	^ true! !
+
+!P9Wm methodsFor: 'commands' stamp: 'hp9 12/2/2026'!
+ctl: aString
+	"Write a command to the window manager's ctl file (echo command >/mnt/wm/ctl). Answer
+	nil, or the error's text."
+	dir ifNil: [^ 'no window manager'].
+	^ [(P9File named: dir, '/ctl') ctl: aString. nil] on: P9Error do: [:e | e messageText]! !
+
+!P9Wm methodsFor: 'commands' stamp: 'hp9 12/2/2026'!
+label: aString
+	"Name the window Squeak draws in (rio's /dev/label; pwm shows it on the window's tab).
+	Written only when it changes, and never headless: that window is the shell's."
+	aString = label ifTrue: [^ self].
+	label := aString.
+	Plan9 headless ifTrue: [^ self].
+	[(P9File named: '/dev/label') ctl: aString] on: P9Error do: [:e | ]! !
+
+!P9Wm methodsFor: 'commands' stamp: 'hp9 12/2/2026'!
+label
+	^ label! !
+
+!P9Wm methodsFor: 'events' stamp: 'hp9 12/2/2026'!
+follow
+	"One Smalltalk process reads the events file. Each read waits on a semaphore the VM
+	signals when it returns (P9AsyncReader): between events nothing runs."
+	dir ifNil: [^ self].
+	process := [self followEvents] forkAt: Processor userSchedulingPriority + 1.
+	process name: 'P9Wm events' ! !
+
+!P9Wm methodsFor: 'events' stamp: 'hp9 12/2/2026'!
+followEvents
+	| bytes |
+	events := [P9Fd open: dir, '/events' mode: Plan9 OREAD] on: P9Error do: [:e | ^ self].
+	[reader := P9AsyncReader on: events fd max: 4096.
+	 [(bytes := [reader next] on: P9Error do: [:e | nil]) notNil]
+		whileTrue: [self received: (Plan9 fromUtf8: bytes)]]
+		ensure: [self closeEvents]! !
+
+!P9Wm methodsFor: 'events' stamp: 'hp9 12/2/2026'!
+closeEvents
+	reader ifNotNil: [:r | reader := nil. r stop].
+	events ifNotNil: [:f | events := nil. [f close] on: P9Error do: [:e | ]]! !
+
+!P9Wm methodsFor: 'events' stamp: 'hp9 12/2/2026'!
+received: aString
+	"Lines of the events file: a sequence number, then `theme NAME', `state ...', `screen
+	...', `mode ...', or `resync' (the reader fell behind, or has just opened the file: read
+	everything again). Tell the dependents what changed: #theme, #state."
+	| theme state |
+	theme := state := false.
+	aString lines do: [:line |
+		((line includesSubString: 'theme') or: [line includesSubString: 'resync'])
+			ifTrue: [theme := true].
+		((line includesSubString: 'state') or: [(line includesSubString: 'resync')
+			or: [(line includesSubString: 'screen') or: [line includesSubString: 'theme']]])
+				ifTrue: [state := true]].
+	theme ifTrue: [self announce: #theme].
+	state ifTrue: [self announce: #state]! !
+
+!P9Wm methodsFor: 'events' stamp: 'hp9 12/2/2026'!
+announce: aspect
+	"In the UI process (Morphic is changed only there), and once however many events came
+	in the meantime. #theme is announced only if the theme read is not the current one."
+	(pending includes: aspect) ifTrue: [^ self].
+	pending := pending copyWith: aspect.
+	WorldState addDeferredUIMessage: [
+		pending := pending copyWithout: aspect.
+		(aspect == #theme and: [self readTheme not]) ifFalse: [self changed: aspect]]! !
+
+!P9ClipboardInterpreter class methodsFor: 'installing' stamp: 'hp9 12/2/2026'!
+install
+	"The snarf buffer is Plan 9 text. (Clipboard forgets its interpreter at every image
+	start and takes the language's default again, so this is done at every start, after it.)"
+	Clipboard default instVarNamed: 'interpreter' put: self new! !
+
+!P9ClipboardInterpreter methodsFor: 'conversion' stamp: 'hp9 12/2/2026'!
+toSystemClipboard: aString
+	"To /dev/snarf: UTF-8, and Plan 9's newline where Squeak's text has a cr. (Squeak turns
+	newlines into crs itself when it reads the snarf buffer.)"
+	^ super toSystemClipboard: (Plan9 toPlan9Lines: aString asString)! !
+
+!P9ClipboardInterpreter methodsFor: 'conversion' stamp: 'hp9 12/2/2026'!
+fromSystemClipboard: aString
+	"From /dev/snarf. Bytes that are not UTF-8 (a binary snarf) come through as they are."
+	^ [super fromSystemClipboard: aString] on: Error do: [:e | aString]! !
+
+!P9WmState class methodsFor: 'instance creation' stamp: 'hp9 12/2/2026'!
+parse: aString
+	"pwm's state (/mnt/wm/state), parsed. Its lines:
+		ws N    layout NAME    barh PIXELS    screen x0 y0 x1 y1    focus frame=F win=W title=T
+		workspace N NAME LAYOUT NFRAMES NWINDOWS CURRENT
+		frame ID ws=N col=C row=R active=TAB ntabs=N float=B shade=B sticky=B full=B rect=x0,y0,x1,y1 max=B vis=B
+		window ID ws=N frame=F tagged=B float=B hidden=B title=T
+	A frame is a tile holding a stack of windows, its tabs; the tab that shows is the window
+	of the frame that is not hidden."
+	^ self new parse: aString! !
+
+!P9WmState methodsFor: 'parsing' stamp: 'hp9 12/2/2026'!
+parse: aString
+	ws := 1.
+	focusFrame := focusWin := 0.
+	workspaces := OrderedCollection new.
+	frames := OrderedCollection new.
+	windows := OrderedCollection new.
+	aString lines do: [:line | | w |
+		w := line substrings.
+		w isEmpty ifFalse: [self parseLine: line words: w]]! !
+
+!P9WmState methodsFor: 'parsing' stamp: 'hp9 12/2/2026'!
+parseLine: line words: w
+	| kind f |
+	kind := w first.
+	(kind = 'ws' and: [w size >= 2]) ifTrue: [^ ws := self int: w second].
+	(kind = 'layout' and: [w size >= 2]) ifTrue: [^ layout := w second].
+	(kind = 'barh' and: [w size >= 2]) ifTrue: [^ barh := self int: w second].
+	(kind = 'screen' and: [w size >= 5]) ifTrue: [
+		^ screen := (self int: (w at: 2)) @ (self int: (w at: 3))
+			corner: (self int: (w at: 4)) @ (self int: (w at: 5))].
+	kind = 'focus' ifTrue: [
+		f := self fields: line.
+		focusFrame := self int: (f at: 'frame' ifAbsent: ['0']).
+		^ focusWin := self int: (f at: 'win' ifAbsent: ['0'])].
+	(kind = 'workspace' and: [w size >= 7]) ifTrue: [
+		^ workspaces add: (Dictionary new
+			at: #n put: (self int: (w at: 2));
+			at: #name put: (w at: 3);
+			at: #layout put: (w at: 4);
+			at: #nframes put: (self int: (w at: 5));
+			at: #nwins put: (self int: (w at: 6));
+			at: #current put: (self int: (w at: 7)) ~= 0;
+			yourself)].
+	(kind = 'frame' and: [w size >= 2]) ifTrue: [^ frames add: (self item: line id: w second)].
+	(kind = 'window' and: [w size >= 2]) ifTrue: [^ windows add: (self item: line id: w second)]! !
+
+!P9WmState methodsFor: 'parsing' stamp: 'hp9 12/2/2026'!
+fields: line
+	"The key=value words of a line, as strings. title= comes last and takes the rest of the
+	line: a title may have spaces."
+	| d i rest |
+	d := Dictionary new.
+	rest := line.
+	i := line findString: ' title='.
+	i > 0 ifTrue: [
+		d at: 'title' put: (line copyFrom: i + 7 to: line size).
+		rest := line copyFrom: 1 to: i - 1].
+	rest substrings do: [:word | | eq |
+		eq := word indexOf: $=.
+		eq > 1 ifTrue: [d at: (word copyFrom: 1 to: eq - 1) put: (word copyFrom: eq + 1 to: word size)]].
+	^ d! !
+
+!P9WmState methodsFor: 'parsing' stamp: 'hp9 12/2/2026'!
+item: line id: idString
+	"A frame or a window: its id and its fields, the numbers as numbers (so a flag is 0 or
+	1), rect as a Rectangle, the title as it is."
+	| d |
+	d := Dictionary new.
+	d at: #id put: (self int: idString).
+	d at: #title put: ''.
+	(self fields: line) keysAndValuesDo: [:k :v |
+		d at: k asSymbol put: (k = 'title'
+			ifTrue: [v]
+			ifFalse: [k = 'rect' ifTrue: [self rect: v] ifFalse: [self int: v]])].
+	^ d! !
+
+!P9WmState methodsFor: 'parsing' stamp: 'hp9 12/2/2026'!
+int: aString
+	^ aString asInteger ifNil: [0]! !
+
+!P9WmState methodsFor: 'parsing' stamp: 'hp9 12/2/2026'!
+rect: aString
+	"x0,y0,x1,y1"
+	| n |
+	n := (aString subStrings: ',') collect: [:x | self int: x].
+	n size = 4 ifFalse: [^ 0 @ 0 corner: 0 @ 0].
+	^ (n at: 1) @ (n at: 2) corner: (n at: 3) @ (n at: 4)! !
+
+!P9WmState methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+ws
+	"The workspace that shows."
+	^ ws! !
+
+!P9WmState methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+layout
+	"The layout of the workspace that shows: tile, htab, vtab, mono, float."
+	^ layout! !
+
+!P9WmState methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+focusFrame
+	"The id of the frame in front."
+	^ focusFrame! !
+
+!P9WmState methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+focusWin
+	"The id of the window that has the keyboard."
+	^ focusWin! !
+
+!P9WmState methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+workspaces
+	"Dictionaries: #n #name #layout #nframes #nwins #current."
+	^ workspaces! !
+
+!P9WmState methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+frames
+	"Dictionaries: #id #ws #col #row #active #ntabs #float #shade #sticky #full #rect #max #vis."
+	^ frames! !
+
+!P9WmState methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+windows
+	"Dictionaries: #id #ws #frame #tagged #float #hidden #title."
+	^ windows! !
+
+!P9WmState methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+screen
+	"The screen pwm lays out, bar included."
+	^ screen ifNil: [0 @ 0 corner: 1024 @ 768]! !
+
+!P9WmState methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+barh
+	"The height of pwm's bar, across the top of the screen."
+	^ barh ifNil: [0]! !
+
+!P9WmState methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+framesOn: n
+	"The frames of workspace n."
+	^ frames select: [:f | (f at: #ws ifAbsent: [0]) = n]! !
+
+!P9WmState methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+windowsIn: frameId
+	"The windows of a frame: its tabs, in order."
+	^ windows select: [:w | (w at: #frame ifAbsent: [0]) = frameId]! !
+
+!P9WmState methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+shownIn: frameId
+	"The window of a frame whose tab shows, or nil for an empty frame."
+	| tabs |
+	tabs := self windowsIn: frameId.
+	^ tabs detect: [:w | (w at: #hidden ifAbsent: [0]) = 0] ifNone: [tabs isEmpty ifTrue: [nil] ifFalse: [tabs first]]! !
+
+!P9WmState methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+window: id
+	^ windows detect: [:w | (w at: #id) = id] ifNone: [nil]! !
+
+!P9WmState methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+frame: id
+	^ frames detect: [:f | (f at: #id) = id] ifNone: [nil]! !
+
+!P9WmState methodsFor: 'accessing' stamp: 'hp9 12/2/2026'!
+workspace: n
+	^ workspaces detect: [:w | (w at: #n) = n] ifNone: [nil]! !
+
+Smalltalk addToStartUpList: P9Wm.
+Smalltalk addToShutDownList: P9Wm.
+P9ClipboardInterpreter install!

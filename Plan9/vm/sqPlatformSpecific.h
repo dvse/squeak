@@ -3,6 +3,9 @@
  */
 
 #include <stdio.h>
+#ifdef __clang__
+extern void threadexitsall(char *);
+#endif
 
 typedef long long squeakFileOffsetType;
 typedef unsigned long size_t;

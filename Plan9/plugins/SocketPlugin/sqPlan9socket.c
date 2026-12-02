@@ -324,10 +324,12 @@ sqInt sqNetworkInit(sqInt resolverSemaIndex) {
 		success(0);
 		sessionID = 0;
 		resolverSemaphore = 0;
-		return;
+		return 0;
 	}
+#ifndef __wasm__
 	//Dns thread actually needs a good amount of stack space
 	resolverThreadID = proccreate(dnsThread, NULL, 4096);
+#endif
 	resolverState = RESOLVER_SUCCESS;
 	
 	return 0;
@@ -337,8 +339,11 @@ void sqNetworkShutdown(void) {
 	sessionID = 0;
 	resolverSemaphore = 0;
 
-	threadkill(resolverThreadID);
-	threadint(resolverThreadID);
+	if (resolverThreadID >= 0) {
+		threadkill(resolverThreadID);
+		threadint(resolverThreadID);
+		resolverThreadID = -1;
+	}
 	chanclose(&resolverChannel);
 	chanfree(&resolverChannel);
 	resolverState = RESOLVER_UNINITIALIZED;

@@ -204,12 +204,42 @@ EXPORT(sqInt) primCreate(void) {
 	return answer(3, mkint(fd));
 }
 
+#ifdef __wasm__
+enum { MAXTRACKFD = 256 };
+static int w32_pipepeer[MAXTRACKFD];
+static int w32_pipepeer_init;
+static uchar w32_pipeeof[MAXTRACKFD];
+static int w32_spawnpid[MAXTRACKFD];
+
+static void w32_trackinit(void) {
+	int i;
+	if (!w32_pipepeer_init) {
+		for (i = 0; i < MAXTRACKFD; i++)
+			w32_pipepeer[i] = -1;
+		w32_pipepeer_init = 1;
+	}
+}
+#endif
+
 /* primClose: fd */
 EXPORT(sqInt) primClose(void) {
 	int fd = ip->stackIntegerValue(0);
 
 	if (ip->failed())
 		return 0;
+#ifdef __wasm__
+	w32_trackinit();
+	if (fd >= 0 && fd < MAXTRACKFD) {
+		int peer = w32_pipepeer[fd];
+		if (peer >= 0 && peer < MAXTRACKFD) {
+			w32_pipeeof[peer] = 1;
+			w32_pipepeer[peer] = -1;
+		}
+		w32_pipepeer[fd] = -1;
+		w32_pipeeof[fd] = 0;
+		w32_spawnpid[fd] = 0;
+	}
+#endif
 	if (close(fd) < 0)
 		return fail(nil);
 	ip->pop(1);
@@ -442,6 +472,17 @@ EXPORT(sqInt) primPipe(void) {
 
 	if (pipe(p) < 0)
 		return fail(nil);
+#ifdef __wasm__
+	w32_trackinit();
+	if (p[0] >= 0 && p[0] < MAXTRACKFD && p[1] >= 0 && p[1] < MAXTRACKFD) {
+		w32_pipepeer[p[0]] = p[1];
+		w32_pipepeer[p[1]] = p[0];
+		w32_pipeeof[p[0]] = 0;
+		w32_pipeeof[p[1]] = 0;
+		w32_spawnpid[p[0]] = 0;
+		w32_spawnpid[p[1]] = 0;
+	}
+#endif
 	a = ip->instantiateClassindexableSize(ip->classArray(), 2);
 	ip->storePointerofObjectwithValue(0, a, ip->integerObjectOf(p[0]));
 	ip->storePointerofObjectwithValue(1, a, ip->integerObjectOf(p[1]));
@@ -465,6 +506,16 @@ EXPORT(sqInt) primPost(void) {
 		close(sfd);
 		return fail(nil);
 	}
+#ifdef __wasm__
+	/* /srv now holds a kernel reference to fd; closing our local fd must not mark peer EOF */
+	w32_trackinit();
+	if (fd >= 0 && fd < MAXTRACKFD) {
+		int peer = w32_pipepeer[fd];
+		if (peer >= 0 && peer < MAXTRACKFD)
+			w32_pipepeer[peer] = -1;
+		w32_pipepeer[fd] = -1;
+	}
+#endif
 	return answer(2, mkint(sfd));
 }
 
@@ -485,7 +536,7 @@ struct Chunk {
 
 typedef struct Reader Reader;
 struct Reader {
-	QLock;
+	QLock lk;
 	Rendez r;		/* the reader waits here while the queue is full */
 	int used;
 	int fd;
@@ -510,11 +561,11 @@ static void readerproc(void *v) {
 	while (!last) {
 		buf = malloc(rd->max);
 		n = buf == nil ? -1 : read(rd->fd, buf, rd->max);
-		qlock(rd);
+		qlock(&rd->lk);
 		while (!rd->stop && (rd->tail - rd->head) == QLEN)
 			rsleep(&rd->r);
 		if (rd->stop) {
-			qunlock(rd);
+			qunlock(&rd->lk);
 			free(buf);
 			break;
 		}
@@ -531,10 +582,10 @@ static void readerproc(void *v) {
 			last = 1;
 		}
 		rd->tail++;
-		qunlock(rd);
+		qunlock(&rd->lk);
 		ip->signalSemaphoreWithIndex(rd->sema);
 	}
-	qlock(rd);
+	qlock(&rd->lk);
 	rd->done = 1;
 	if (rd->stop) {
 		while (rd->head != rd->tail) {
@@ -543,8 +594,105 @@ static void readerproc(void *v) {
 		}
 		rd->used = 0;
 	}
-	qunlock(rd);
+	qunlock(&rd->lk);
 }
+
+#ifdef __wasm__
+/* Non-blocking async reader poller for wasm32 AC (where RFMEM proccreate is unavailable). */
+static int w32_poll_one(Reader *rd) {
+	Dir *d;
+	Chunk *c;
+	uchar *buf;
+	long n;
+	int eof = 0;
+
+	if (!rd->used || rd->stop || rd->done || (rd->tail - rd->head) >= QLEN)
+		return 0;
+	d = dirfstat(rd->fd);
+	if (d == nil) {
+		c = &rd->q[rd->tail % QLEN];
+		c->n = -1;
+		c->data = nil;
+		rerrstr(c->err, sizeof c->err);
+		rd->tail++;
+		rd->done = 1;
+		ip->signalSemaphoreWithIndex(rd->sema);
+		return 1;
+	}
+	if (d->length > 0) {
+		long want = rd->max;
+		if (d->type == '|' && d->length < (vlong)want)
+			want = (long)d->length;
+		free(d);
+		buf = malloc(want);
+		n = buf == nil ? -1 : read(rd->fd, buf, want);
+		c = &rd->q[rd->tail % QLEN];
+		c->n = n;
+		c->data = nil;
+		c->err[0] = '\0';
+		if (n > 0)
+			c->data = buf;
+		else {
+			free(buf);
+			if (n < 0)
+				rerrstr(c->err, sizeof c->err);
+			rd->done = 1;
+		}
+		rd->tail++;
+		ip->signalSemaphoreWithIndex(rd->sema);
+		return 1;
+	}
+	free(d);
+	if (rd->fd >= 0 && rd->fd < MAXTRACKFD) {
+		if (w32_pipeeof[rd->fd])
+			eof = 1;
+		else if (w32_spawnpid[rd->fd] > 0) {
+			char pbuf[64];
+			snprint(pbuf, sizeof pbuf, "/proc/%d/status", w32_spawnpid[rd->fd]);
+			if (access(pbuf, AEXIST) < 0) {
+				/* Re-check pipe queue in case child wrote just before exiting */
+				d = dirfstat(rd->fd);
+				if (d != nil && d->length > 0) {
+					free(d);
+					return w32_poll_one(rd);
+				}
+				free(d);
+				eof = 1;
+			}
+		}
+	}
+	if (eof) {
+		c = &rd->q[rd->tail % QLEN];
+		c->n = 0;
+		c->data = nil;
+		c->err[0] = '\0';
+		rd->tail++;
+		rd->done = 1;
+		ip->signalSemaphoreWithIndex(rd->sema);
+		return 1;
+	}
+	return 0;
+}
+
+int p9HasAsyncReaders(void) {
+	int i;
+	for (i = 0; i < NREADERS; i++)
+		if (readers[i].used && !readers[i].stop && !readers[i].done)
+			return 1;
+	return 0;
+}
+
+int p9PollAsyncReaders(void) {
+	int i, any = 0;
+	if (ip == nil)
+		return 0;
+	for (i = 0; i < NREADERS; i++) {
+		while (w32_poll_one(&readers[i]))
+			any = 1;
+	}
+	return any;
+}
+#endif
 
 /* primAsyncStart: fd semaphoreIndex maxBytes -> handle. A proc reads fd (maxBytes per read,
    one 9P message or one write on a pipe) and signals the semaphore after each read. */
@@ -566,7 +714,7 @@ EXPORT(sqInt) primAsyncStart(void) {
 	}
 	rd = &readers[i];
 	memset(rd->q, 0, sizeof rd->q);
-	rd->r.l = &rd->QLock;
+	rd->r.l = &rd->lk;
 	rd->used = 1;
 	rd->fd = fd;
 	rd->sema = sema;
@@ -575,10 +723,14 @@ EXPORT(sqInt) primAsyncStart(void) {
 	rd->done = 0;
 	rd->head = rd->tail = 0;
 	qunlock(&readerslk);
+#ifdef __wasm__
+	w32_poll_one(rd);
+#else
 	if (proccreate(readerproc, rd, 32*1024) < 0) {
 		rd->used = 0;
 		return fail(nil);
 	}
+#endif
 	return answer(3, mkint(i));
 }
 
@@ -603,9 +755,12 @@ EXPORT(sqInt) primAsyncNext(void) {
 
 	if ((rd = readerarg(0)) == nil)
 		return 0;
-	qlock(rd);
+#ifdef __wasm__
+	w32_poll_one(rd);
+#endif
+	qlock(&rd->lk);
 	if (rd->head == rd->tail) {
-		qunlock(rd);
+		qunlock(&rd->lk);
 		return answer(1, ip->nilObject());
 	}
 	c = rd->q[rd->head % QLEN];
@@ -617,7 +772,7 @@ EXPORT(sqInt) primAsyncNext(void) {
 		rd->stop = 1;
 		rd->used = 0;
 	}
-	qunlock(rd);
+	qunlock(&rd->lk);
 	if (c.n > 0) {
 		r = mkbytes(c.data, c.n);
 		free(c.data);
@@ -635,7 +790,7 @@ EXPORT(sqInt) primAsyncStop(void) {
 
 	if ((rd = readerarg(0)) == nil)
 		return 0;
-	qlock(rd);
+	qlock(&rd->lk);
 	rd->stop = 1;
 	rwakeup(&rd->r);
 	if (rd->done) {
@@ -645,7 +800,7 @@ EXPORT(sqInt) primAsyncStop(void) {
 		}
 		rd->used = 0;
 	}
-	qunlock(rd);
+	qunlock(&rd->lk);
 	ip->pop(1);
 	return 0;
 }
@@ -653,11 +808,16 @@ EXPORT(sqInt) primAsyncStop(void) {
 /* --- running commands --- */
 
 /* primSpawn: command dir-or-nil -> Array(pid stdinFd outputFd). Runs rc -c command in a new
-   process (its own note group, namespace copied from the VM's) with stdin from a pipe and
-   stdout and stderr to another; read the output with primAsyncStart. */
+   process (its own note group, namespace shared with the VM's) with stdin from a pipe and
+   stdout and stderr to another; read the output with primAsyncStart. Appends a trailing
+   no-op builtin so rc never tail-execs the last command: otherwise a trailing command that
+   redirects stdout/stderr (e.g. `ramfs -m /dir >/dev/null >[2=1]`) would close the output
+   pipe before exec'ing, causing P9Command>>run: to return before the command finishes. */
 EXPORT(sqInt) primSpawn(void) {
-	char *cmd, *dir = nil;
+	static char suffix[] = "\n\n~ () ()";
+	char *cmd, *wrapped, *dir = nil;
 	int in[2], out[2], pid, fd;
+	long clen, slen;
 	sqInt a;
 
 	if ((cmd = cstring(ARG(1))) == nil)
@@ -666,14 +826,24 @@ EXPORT(sqInt) primSpawn(void) {
 		free(cmd);
 		return 0;
 	}
-	if (pipe(in) < 0 || pipe(out) < 0) {
+	clen = strlen(cmd);
+	slen = sizeof(suffix) - 1;
+	if ((wrapped = malloc(clen + slen + 1)) == nil) {
 		free(cmd);
+		free(dir);
+		return fail("out of memory");
+	}
+	memmove(wrapped, cmd, clen);
+	memmove(wrapped + clen, suffix, slen + 1);
+	free(cmd);
+	if (pipe(in) < 0 || pipe(out) < 0) {
+		free(wrapped);
 		free(dir);
 		return fail(nil);
 	}
 	switch (pid = rfork(RFPROC|RFFDG|RFNOTEG|RFNOWAIT|RFREND)) {
 	case -1:
-		free(cmd);
+		free(wrapped);
 		free(dir);
 		close(in[0]); close(in[1]); close(out[0]); close(out[1]);
 		return fail(nil);
@@ -685,13 +855,21 @@ EXPORT(sqInt) primSpawn(void) {
 			close(fd);
 		if (dir != nil)
 			chdir(dir);
-		execl("/bin/rc", "rc", "-c", cmd, nil);
+		execl("/bin/rc", "rc", "-c", wrapped, nil);
 		_exits("exec rc");
 	}
-	free(cmd);
+	free(wrapped);
 	free(dir);
 	close(in[1]);
 	close(out[1]);
+#ifdef __wasm__
+	w32_trackinit();
+	if (out[0] >= 0 && out[0] < MAXTRACKFD) {
+		w32_spawnpid[out[0]] = pid;
+		w32_pipepeer[out[0]] = -1;
+		w32_pipeeof[out[0]] = 0;
+	}
+#endif
 	a = ip->instantiateClassindexableSize(ip->classArray(), 3);
 	ip->storePointerofObjectwithValue(0, a, ip->integerObjectOf(pid));
 	ip->storePointerofObjectwithValue(1, a, ip->integerObjectOf(in[0]));

@@ -239,7 +239,7 @@ EXPORT(sqInt) addSynchronousTickee(void *ticker, unsigned periodms, unsigned rou
 EXPORT(sqInt) addGCRoot(sqInt *varLoc);
 #pragma export off
 sqInt addNewMethodToCache(void);
-sqInt addToExternalPrimitiveTable(void (*functionAddress)(void));
+sqInt addToExternalPrimitiveTable(sqInt (*functionAddress)(void));
 sqInt addressCouldBeObj(sqInt address);
 sqInt adjustAllOopsBy(sqInt bytesToShift);
 sqInt allYoungand(sqInt array1, sqInt array2);
@@ -261,7 +261,7 @@ sqInt booleanValueOf(sqInt obj);
 sqInt byteSizeOf(sqInt oop);
 sqInt byteSwapByteObjectsFromto(sqInt startOop, sqInt stopAddr);
 sqInt byteSwapped(sqInt w);
-sqInt callExternalPrimitive(void (*functionID)(void));
+sqInt callExternalPrimitive(sqInt (*functionID)(void));
 #pragma export on
 EXPORT(sqInt) callInterpreter(void);
 EXPORT(sqInt) callbackEnter(sqInt *callbackID);
@@ -315,8 +315,8 @@ sqInt copyBits(void);
 sqInt copyBitsFromtoat(sqInt x0, sqInt x1, sqInt y);
 sqInt copyObjtoSegmentaddrstopAtsaveOopAtheaderAt(sqInt oop, sqInt segmentWordArray, sqInt lastSeg, sqInt stopAddr, sqInt oopPtr, sqInt hdrPtr);
 sqInt createActualMessageTo(sqInt aClass);
-sqInt dispatchFunctionPointer(void (*aFunctionPointer)(void));
-sqInt dispatchFunctionPointerOnin(sqInt primIdx, void (*primTable[])(void));
+sqInt dispatchFunctionPointer(sqInt (*aFunctionPointer)(void));
+sqInt dispatchFunctionPointerOnin(sqInt primIdx, sqInt (*primTable[])(void));
 sqInt displayBitsOfLeftTopRightBottom(sqInt aForm, sqInt l, sqInt t, sqInt r, sqInt b);
 sqInt displayObject(void);
 sqInt doPrimitiveDivby(sqInt rcvr, sqInt arg);
@@ -486,7 +486,7 @@ sqInt primitiveArrayBecome(void);
 sqInt primitiveArrayBecomeOneWay(void);
 sqInt primitiveArrayBecomeOneWayCopyHash(void);
 sqInt primitiveAsFloat(void);
-void primitiveAsOop(void);
+sqInt primitiveAsOop(void);
 sqInt primitiveAt(void);
 sqInt primitiveAtPut(void);
 sqInt primitiveBeCursor(void);
@@ -509,7 +509,7 @@ sqInt primitiveBitXor(void);
 #pragma export on
 EXPORT(sqInt) primitiveBitXorLargeIntegers(void);
 #pragma export off
-void primitiveBlockCopy(void);
+sqInt primitiveBlockCopy(void);
 sqInt primitiveBytesLeft(void);
 sqInt primitiveCalloutToFFI(void);
 sqInt primitiveChangeClass(void);
@@ -518,14 +518,14 @@ EXPORT(sqInt) primitiveChangeClassWithClass(void);
 #pragma export off
 sqInt primitiveClass(void);
 sqInt primitiveClipboardText(void);
-void primitiveClone(void);
-void primitiveClosureCopyWithCopiedValues(void);
-void primitiveClosureValue(void);
-void primitiveClosureValueNoContextSwitch(void);
-void primitiveClosureValueWithArgs(void);
+sqInt primitiveClone(void);
+sqInt primitiveClosureCopyWithCopiedValues(void);
+sqInt primitiveClosureValue(void);
+sqInt primitiveClosureValueNoContextSwitch(void);
+sqInt primitiveClosureValueWithArgs(void);
 sqInt primitiveConstantFill(void);
-void primitiveCopyObject(void);
-void primitiveDeferDisplayUpdates(void);
+sqInt primitiveCopyObject(void);
+sqInt primitiveDeferDisplayUpdates(void);
 #pragma export on
 EXPORT(sqInt) primitiveDisablePowerManager(void);
 #pragma export off
@@ -537,18 +537,18 @@ sqInt primitiveDivide(void);
 #pragma export on
 EXPORT(sqInt) primitiveDivideLargeIntegers(void);
 #pragma export off
-void primitiveDoPrimitiveWithArgs(void);
+sqInt primitiveDoPrimitiveWithArgs(void);
 sqInt primitiveEqual(void);
 #pragma export on
 EXPORT(sqInt) primitiveEqualLargeIntegers(void);
 #pragma export off
 sqInt primitiveErrorTable(void);
-void primitiveExecuteMethod(void);
-void primitiveExecuteMethodArgsArray(void);
+sqInt primitiveExecuteMethod(void);
+sqInt primitiveExecuteMethodArgsArray(void);
 sqInt primitiveExitToDebugger(void);
 sqInt primitiveExp(void);
 sqInt primitiveExponent(void);
-void primitiveExternalCall(void);
+sqInt primitiveExternalCall(void);
 sqInt primitiveFail(void);
 sqInt primitiveFailFor(sqInt reasonCode);
 sqInt primitiveFailureCode(void);
@@ -556,8 +556,8 @@ sqInt primitiveFindHandlerContext(void);
 sqInt primitiveFindNextUnwindContext(void);
 sqInt primitiveFloatAdd(void);
 sqInt primitiveFloatAddtoArg(sqInt rcvrOop, sqInt argOop);
-void primitiveFloatAt(void);
-void primitiveFloatAtPut(void);
+sqInt primitiveFloatAt(void);
+sqInt primitiveFloatAtPut(void);
 sqInt primitiveFloatDivide(void);
 sqInt primitiveFloatDividebyArg(sqInt rcvrOop, sqInt argOop);
 sqInt primitiveFloatEqual(void);
@@ -576,8 +576,8 @@ sqInt primitiveFloatNotEqual(void);
 sqInt primitiveFloatSubtract(void);
 sqInt primitiveFloatSubtractfromArg(sqInt rcvrOop, sqInt argOop);
 sqInt primitiveFlushCache(void);
-void primitiveFlushCacheByMethod(void);
-void primitiveFlushCacheBySelector(void);
+sqInt primitiveFlushCacheByMethod(void);
+sqInt primitiveFlushCacheBySelector(void);
 sqInt primitiveFlushExternalPrimitives(void);
 sqInt primitiveForceDisplayUpdate(void);
 #pragma export on
@@ -613,7 +613,7 @@ sqInt primitiveIntegerAtPut(void);
 EXPORT(sqInt) primitiveInterpreterSourceVersion(void);
 #pragma export off
 sqInt primitiveInterruptSemaphore(void);
-void primitiveInvokeObjectAsMethod(void);
+sqInt primitiveInvokeObjectAsMethod(void);
 #pragma export on
 EXPORT(sqInt) primitiveIsRoot(void);
 EXPORT(sqInt) primitiveIsYoung(void);
@@ -631,7 +631,7 @@ EXPORT(sqInt) primitiveLessThanLargeIntegers(void);
 sqInt primitiveListBuiltinModule(void);
 sqInt primitiveListExternalModule(void);
 sqInt primitiveLoadImageSegment(void);
-void primitiveLoadInstVar(void);
+sqInt primitiveLoadInstVar(void);
 #pragma export on
 EXPORT(sqInt) primitiveLocalMicrosecondClock(void);
 #pragma export off
@@ -673,21 +673,21 @@ sqInt primitiveNotIdentical(void);
 sqInt primitiveObjectAt(void);
 sqInt primitiveObjectAtPut(void);
 sqInt primitiveObjectPointsTo(void);
-void primitivePerform(void);
+sqInt primitivePerform(void);
 sqInt primitivePerformAt(sqInt lookupClass);
-void primitivePerformInSuperclass(void);
-void primitivePerformWithArgs(void);
+sqInt primitivePerformInSuperclass(void);
+sqInt primitivePerformWithArgs(void);
 #pragma export on
 EXPORT(sqInt) primitivePlatformSourceVersion(void);
 #pragma export off
-void primitivePushFalse(void);
-void primitivePushMinusOne(void);
-void primitivePushNil(void);
-void primitivePushOne(void);
-void primitivePushSelf(void);
-void primitivePushTrue(void);
-void primitivePushTwo(void);
-void primitivePushZero(void);
+sqInt primitivePushFalse(void);
+sqInt primitivePushMinusOne(void);
+sqInt primitivePushNil(void);
+sqInt primitivePushOne(void);
+sqInt primitivePushSelf(void);
+sqInt primitivePushTrue(void);
+sqInt primitivePushTwo(void);
+sqInt primitivePushZero(void);
 sqInt primitiveQuit(void);
 sqInt primitiveQuo(void);
 #pragma export on
@@ -698,7 +698,7 @@ sqInt primitiveRelinquishProcessor(void);
 EXPORT(sqInt) primitiveRemLargeIntegers(void);
 #pragma export off
 sqInt primitiveResponse(void);
-void primitiveResume(void);
+sqInt primitiveResume(void);
 #pragma export on
 EXPORT(sqInt) primitiveRootTable(void);
 EXPORT(sqInt) primitiveRootTableAt(void);
@@ -723,7 +723,7 @@ sqInt primitiveShortAtPut(void);
 sqInt primitiveShowDisplayRect(void);
 sqInt primitiveSignal(void);
 sqInt primitiveSignalAtBytesLeft(void);
-void primitiveSignalAtMilliseconds(void);
+sqInt primitiveSignalAtMilliseconds(void);
 sqInt primitiveSine(void);
 sqInt primitiveSize(void);
 sqInt primitiveSnapshot(void);
@@ -733,7 +733,7 @@ sqInt primitiveSomeObject(void);
 sqInt primitiveSpecialObjectsOop(void);
 sqInt primitiveSquareRoot(void);
 sqInt primitiveStoreImageSegment(void);
-void primitiveStoreStackp(void);
+sqInt primitiveStoreStackp(void);
 sqInt primitiveStringAt(void);
 sqInt primitiveStringAtPut(void);
 sqInt primitiveStringReplace(void);
@@ -742,7 +742,7 @@ sqInt primitiveSubtract(void);
 EXPORT(sqInt) primitiveSubtractLargeIntegers(void);
 #pragma export off
 sqInt primitiveSuspend(void);
-void primitiveTerminateTo(void);
+sqInt primitiveTerminateTo(void);
 sqInt primitiveTestDisplayDepth(void);
 #pragma export on
 EXPORT(sqInt) primitiveTestShortenIndexableSize(void);
@@ -756,14 +756,14 @@ sqInt primitiveUnloadModule(void);
 #pragma export on
 EXPORT(sqInt) primitiveUtcWithOffset(void);
 #pragma export off
-void primitiveVMParameter(void);
+sqInt primitiveVMParameter(void);
 sqInt primitiveVMPath(void);
 #pragma export on
 EXPORT(sqInt) primitiveVMVersion(void);
 #pragma export off
-void primitiveValue(void);
-void primitiveValueUninterruptably(void);
-void primitiveValueWithArgs(void);
+sqInt primitiveValue(void);
+sqInt primitiveValueUninterruptably(void);
+sqInt primitiveValueWithArgs(void);
 sqInt primitiveWait(void);
 sqInt primitiveYield(void);
 sqInt print(char *s);
@@ -801,7 +801,7 @@ sqInt restoreHeadersFromtofromandtofrom(sqInt firstIn, sqInt lastIn, sqInt hdrBa
 sqInt resume(sqInt aProcess);
 sqInt reverseDisplayFromto(sqInt startIndex, sqInt endIndex);
 sqInt rewriteMethodCacheSelclassprimIndex(sqInt selector, sqInt class, sqInt localPrimIndex);
-sqInt rewriteMethodCacheSelclassprimIndexprimFunction(sqInt selector, sqInt class, sqInt localPrimIndex, void (*localPrimAddress)(void));
+sqInt rewriteMethodCacheSelclassprimIndexprimFunction(sqInt selector, sqInt class, sqInt localPrimIndex, sqInt (*localPrimAddress)(void));
 #pragma export on
 EXPORT(sqInt) sendInvokeCallbackStackRegistersJmpbuf(sqInt thunkPtr, sqInt stackPtr, sqInt regsPtr, sqInt jmpBufPtr);
 #pragma export off
@@ -867,7 +867,7 @@ sqInt (*compilerHooks[16])();
 sqInt compilerInitialized;
 sqInt deferDisplayUpdates;
 usqInt endOfMemory;
-void (*externalPrimitiveTable[4097])(void);
+sqInt (*externalPrimitiveTable[4097])(void);
 sqInt extraRootCount;
 sqInt* extraRoots[2049];
 sqInt extraVMMemory;
@@ -917,585 +917,585 @@ sqInt nextWakeupTick;
 sqInt nilObj;
 sqInt pendingFinalizationSignals;
 sqInt primFailCode;
-void (*primitiveFunctionPointer)(void);
+sqInt (*primitiveFunctionPointer)(void);
 sqInt primitiveIndex;
-void (*primitiveTable[577] )(void)= {
-	/* 0*/ (void (*)(void))primitiveFail,
-	/* 1*/ (void (*)(void))primitiveAdd,
-	/* 2*/ (void (*)(void))primitiveSubtract,
-	/* 3*/ (void (*)(void))primitiveLessThan,
-	/* 4*/ (void (*)(void))primitiveGreaterThan,
-	/* 5*/ (void (*)(void))primitiveLessOrEqual,
-	/* 6*/ (void (*)(void))primitiveGreaterOrEqual,
-	/* 7*/ (void (*)(void))primitiveEqual,
-	/* 8*/ (void (*)(void))primitiveNotEqual,
-	/* 9*/ (void (*)(void))primitiveMultiply,
-	/* 10*/ (void (*)(void))primitiveDivide,
-	/* 11*/ (void (*)(void))primitiveMod,
-	/* 12*/ (void (*)(void))primitiveDiv,
-	/* 13*/ (void (*)(void))primitiveQuo,
-	/* 14*/ (void (*)(void))primitiveBitAnd,
-	/* 15*/ (void (*)(void))primitiveBitOr,
-	/* 16*/ (void (*)(void))primitiveBitXor,
-	/* 17*/ (void (*)(void))primitiveBitShift,
-	/* 18*/ (void (*)(void))primitiveMakePoint,
-	/* 19*/ (void (*)(void))primitiveFail,
-	/* 20*/ (void (*)(void))primitiveRemLargeIntegers,
-	/* 21*/ (void (*)(void))primitiveAddLargeIntegers,
-	/* 22*/ (void (*)(void))primitiveSubtractLargeIntegers,
-	/* 23*/ (void (*)(void))primitiveLessThanLargeIntegers,
-	/* 24*/ (void (*)(void))primitiveGreaterThanLargeIntegers,
-	/* 25*/ (void (*)(void))primitiveLessOrEqualLargeIntegers,
-	/* 26*/ (void (*)(void))primitiveGreaterOrEqualLargeIntegers,
-	/* 27*/ (void (*)(void))primitiveEqualLargeIntegers,
-	/* 28*/ (void (*)(void))primitiveNotEqualLargeIntegers,
-	/* 29*/ (void (*)(void))primitiveMultiplyLargeIntegers,
-	/* 30*/ (void (*)(void))primitiveDivideLargeIntegers,
-	/* 31*/ (void (*)(void))primitiveModLargeIntegers,
-	/* 32*/ (void (*)(void))primitiveDivLargeIntegers,
-	/* 33*/ (void (*)(void))primitiveQuoLargeIntegers,
-	/* 34*/ (void (*)(void))primitiveBitAndLargeIntegers,
-	/* 35*/ (void (*)(void))primitiveBitOrLargeIntegers,
-	/* 36*/ (void (*)(void))primitiveBitXorLargeIntegers,
-	/* 37*/ (void (*)(void))primitiveBitShiftLargeIntegers,
-	/* 38*/ (void (*)(void))primitiveFloatAt,
-	/* 39*/ (void (*)(void))primitiveFloatAtPut,
-	/* 40*/ (void (*)(void))primitiveAsFloat,
-	/* 41*/ (void (*)(void))primitiveFloatAdd,
-	/* 42*/ (void (*)(void))primitiveFloatSubtract,
-	/* 43*/ (void (*)(void))primitiveFloatLessThan,
-	/* 44*/ (void (*)(void))primitiveFloatGreaterThan,
-	/* 45*/ (void (*)(void))primitiveFloatLessOrEqual,
-	/* 46*/ (void (*)(void))primitiveFloatGreaterOrEqual,
-	/* 47*/ (void (*)(void))primitiveFloatEqual,
-	/* 48*/ (void (*)(void))primitiveFloatNotEqual,
-	/* 49*/ (void (*)(void))primitiveFloatMultiply,
-	/* 50*/ (void (*)(void))primitiveFloatDivide,
-	/* 51*/ (void (*)(void))primitiveTruncated,
-	/* 52*/ (void (*)(void))primitiveFractionalPart,
-	/* 53*/ (void (*)(void))primitiveExponent,
-	/* 54*/ (void (*)(void))primitiveTimesTwoPower,
-	/* 55*/ (void (*)(void))primitiveSquareRoot,
-	/* 56*/ (void (*)(void))primitiveSine,
-	/* 57*/ (void (*)(void))primitiveArctan,
-	/* 58*/ (void (*)(void))primitiveLogN,
-	/* 59*/ (void (*)(void))primitiveExp,
-	/* 60*/ (void (*)(void))primitiveAt,
-	/* 61*/ (void (*)(void))primitiveAtPut,
-	/* 62*/ (void (*)(void))primitiveSize,
-	/* 63*/ (void (*)(void))primitiveStringAt,
-	/* 64*/ (void (*)(void))primitiveStringAtPut,
-	/* 65*/ (void (*)(void))primitiveFail,
-	/* 66*/ (void (*)(void))primitiveFail,
-	/* 67*/ (void (*)(void))primitiveFail,
-	/* 68*/ (void (*)(void))primitiveObjectAt,
-	/* 69*/ (void (*)(void))primitiveObjectAtPut,
-	/* 70*/ (void (*)(void))primitiveNew,
-	/* 71*/ (void (*)(void))primitiveNewWithArg,
-	/* 72*/ (void (*)(void))primitiveArrayBecomeOneWay,
-	/* 73*/ (void (*)(void))primitiveInstVarAt,
-	/* 74*/ (void (*)(void))primitiveInstVarAtPut,
-	/* 75*/ (void (*)(void))primitiveAsOop,
-	/* 76*/ (void (*)(void))primitiveStoreStackp,
-	/* 77*/ (void (*)(void))primitiveSomeInstance,
-	/* 78*/ (void (*)(void))primitiveNextInstance,
-	/* 79*/ (void (*)(void))primitiveNewMethod,
-	/* 80*/ (void (*)(void))primitiveBlockCopy,
-	/* 81*/ (void (*)(void))primitiveValue,
-	/* 82*/ (void (*)(void))primitiveValueWithArgs,
-	/* 83*/ (void (*)(void))primitivePerform,
-	/* 84*/ (void (*)(void))primitivePerformWithArgs,
-	/* 85*/ (void (*)(void))primitiveSignal,
-	/* 86*/ (void (*)(void))primitiveWait,
-	/* 87*/ (void (*)(void))primitiveResume,
-	/* 88*/ (void (*)(void))primitiveSuspend,
-	/* 89*/ (void (*)(void))primitiveFlushCache,
-	/* 90*/ (void (*)(void))primitiveMousePoint,
-	/* 91*/ (void (*)(void))primitiveTestDisplayDepth,
-	/* 92*/ (void (*)(void))primitiveSetDisplayMode,
-	/* 93*/ (void (*)(void))primitiveInputSemaphore,
-	/* 94*/ (void (*)(void))primitiveGetNextEvent,
-	/* 95*/ (void (*)(void))primitiveInputWord,
-	/* 96*/ (void (*)(void))primitiveFail,
-	/* 97*/ (void (*)(void))primitiveSnapshot,
-	/* 98*/ (void (*)(void))primitiveStoreImageSegment,
-	/* 99*/ (void (*)(void))primitiveLoadImageSegment,
-	/* 100*/ (void (*)(void))primitivePerformInSuperclass,
-	/* 101*/ (void (*)(void))primitiveBeCursor,
-	/* 102*/ (void (*)(void))primitiveBeDisplay,
-	/* 103*/ (void (*)(void))primitiveScanCharacters,
-	/* 104*/ (void (*)(void))primitiveFail,
-	/* 105*/ (void (*)(void))primitiveStringReplace,
-	/* 106*/ (void (*)(void))primitiveScreenSize,
-	/* 107*/ (void (*)(void))primitiveMouseButtons,
-	/* 108*/ (void (*)(void))primitiveKbdNext,
-	/* 109*/ (void (*)(void))primitiveKbdPeek,
-	/* 110*/ (void (*)(void))primitiveIdentical,
-	/* 111*/ (void (*)(void))primitiveClass,
-	/* 112*/ (void (*)(void))primitiveBytesLeft,
-	/* 113*/ (void (*)(void))primitiveQuit,
-	/* 114*/ (void (*)(void))primitiveExitToDebugger,
-	/* 115*/ (void (*)(void))primitiveChangeClass,
-	/* 116*/ (void (*)(void))primitiveFlushCacheByMethod,
-	/* 117*/ (void (*)(void))primitiveExternalCall,
-	/* 118*/ (void (*)(void))primitiveDoPrimitiveWithArgs,
-	/* 119*/ (void (*)(void))primitiveFlushCacheBySelector,
-	/* 120*/ (void (*)(void))primitiveCalloutToFFI,
-	/* 121*/ (void (*)(void))primitiveImageName,
-	/* 122*/ (void (*)(void))primitiveNoop,
-	/* 123*/ (void (*)(void))primitiveValueUninterruptably,
-	/* 124*/ (void (*)(void))primitiveLowSpaceSemaphore,
-	/* 125*/ (void (*)(void))primitiveSignalAtBytesLeft,
-	/* 126*/ (void (*)(void))primitiveDeferDisplayUpdates,
-	/* 127*/ (void (*)(void))primitiveShowDisplayRect,
-	/* 128*/ (void (*)(void))primitiveArrayBecome,
-	/* 129*/ (void (*)(void))primitiveSpecialObjectsOop,
-	/* 130*/ (void (*)(void))primitiveFullGC,
-	/* 131*/ (void (*)(void))primitiveIncrementalGC,
-	/* 132*/ (void (*)(void))primitiveObjectPointsTo,
-	/* 133*/ (void (*)(void))primitiveSetInterruptKey,
-	/* 134*/ (void (*)(void))primitiveInterruptSemaphore,
-	/* 135*/ (void (*)(void))primitiveMillisecondClock,
-	/* 136*/ (void (*)(void))primitiveSignalAtMilliseconds,
-	/* 137*/ (void (*)(void))primitiveSecondsClock,
-	/* 138*/ (void (*)(void))primitiveSomeObject,
-	/* 139*/ (void (*)(void))primitiveNextObject,
-	/* 140*/ (void (*)(void))primitiveBeep,
-	/* 141*/ (void (*)(void))primitiveClipboardText,
-	/* 142*/ (void (*)(void))primitiveVMPath,
-	/* 143*/ (void (*)(void))primitiveShortAt,
-	/* 144*/ (void (*)(void))primitiveShortAtPut,
-	/* 145*/ (void (*)(void))primitiveConstantFill,
-	/* 146*/ (void (*)(void))primitiveFail,
-	/* 147*/ (void (*)(void))primitiveFail,
-	/* 148*/ (void (*)(void))primitiveClone,
-	/* 149*/ (void (*)(void))primitiveGetAttribute,
-	/* 150*/ (void (*)(void))primitiveFail,
-	/* 151*/ (void (*)(void))primitiveFail,
-	/* 152*/ (void (*)(void))primitiveFail,
-	/* 153*/ (void (*)(void))primitiveFail,
-	/* 154*/ (void (*)(void))primitiveFail,
-	/* 155*/ (void (*)(void))primitiveFail,
-	/* 156*/ (void (*)(void))primitiveFail,
-	/* 157*/ (void (*)(void))primitiveFail,
-	/* 158*/ (void (*)(void))primitiveFail,
-	/* 159*/ (void (*)(void))primitiveFail,
-	/* 160*/ (void (*)(void))primitiveAdoptInstance,
-	/* 161*/ (void (*)(void))primitiveSetIdentityHash,
-	/* 162*/ (void (*)(void))primitiveFail,
-	/* 163*/ (void (*)(void))primitiveFail,
-	/* 164*/ (void (*)(void))primitiveFail,
-	/* 165*/ (void (*)(void))primitiveIntegerAt,
-	/* 166*/ (void (*)(void))primitiveIntegerAtPut,
-	/* 167*/ (void (*)(void))primitiveYield,
-	/* 168*/ (void (*)(void))primitiveCopyObject,
-	/* 169*/ (void (*)(void))primitiveNotIdentical,
-	/* 170*/ (void (*)(void))primitiveFail,
-	/* 171*/ (void (*)(void))primitiveFail,
-	/* 172*/ (void (*)(void))primitiveFail,
-	/* 173*/ (void (*)(void))primitiveFail,
-	/* 174*/ (void (*)(void))primitiveFail,
-	/* 175*/ (void (*)(void))primitiveBehaviorHash,
-	/* 176*/ (void (*)(void))primitiveMaxIdentityHash,
-	/* 177*/ (void (*)(void))primitiveFail,
-	/* 178*/ (void (*)(void))primitiveFail,
-	/* 179*/ (void (*)(void))primitiveFail,
-	/* 180*/ (void (*)(void))primitiveFail,
-	/* 181*/ (void (*)(void))primitiveFail,
-	/* 182*/ (void (*)(void))primitiveFail,
-	/* 183*/ (void (*)(void))primitiveFail,
-	/* 184*/ (void (*)(void))primitiveFail,
-	/* 185*/ (void (*)(void))primitiveFail,
-	/* 186*/ (void (*)(void))primitiveFail,
-	/* 187*/ (void (*)(void))primitiveFail,
-	/* 188*/ (void (*)(void))primitiveExecuteMethodArgsArray,
-	/* 189*/ (void (*)(void))primitiveExecuteMethod,
-	/* 190*/ (void (*)(void))primitiveFail,
-	/* 191*/ (void (*)(void))primitiveFail,
-	/* 192*/ (void (*)(void))primitiveFail,
-	/* 193*/ (void (*)(void))primitiveFail,
-	/* 194*/ (void (*)(void))primitiveFail,
-	/* 195*/ (void (*)(void))primitiveFindNextUnwindContext,
-	/* 196*/ (void (*)(void))primitiveTerminateTo,
-	/* 197*/ (void (*)(void))primitiveFindHandlerContext,
-	/* 198*/ (void (*)(void))primitiveMarkUnwindMethod,
-	/* 199*/ (void (*)(void))primitiveMarkHandlerMethod,
-	/* 200*/ (void (*)(void))primitiveClosureCopyWithCopiedValues,
-	/* 201*/ (void (*)(void))primitiveClosureValue,
-	/* 202*/ (void (*)(void))primitiveClosureValue,
-	/* 203*/ (void (*)(void))primitiveClosureValue,
-	/* 204*/ (void (*)(void))primitiveClosureValue,
-	/* 205*/ (void (*)(void))primitiveClosureValue,
-	/* 206*/ (void (*)(void))primitiveClosureValueWithArgs,
-	/* 207*/ (void (*)(void))primitiveFail,
-	/* 208*/ (void (*)(void))primitiveFail,
-	/* 209*/ (void (*)(void))primitiveFail,
-	/* 210*/ (void (*)(void))primitiveAt,
-	/* 211*/ (void (*)(void))primitiveAtPut,
-	/* 212*/ (void (*)(void))primitiveSize,
-	/* 213*/ (void (*)(void))primitiveFail,
-	/* 214*/ (void (*)(void))primitiveFail,
-	/* 215*/ (void (*)(void))primitiveFail,
-	/* 216*/ (void (*)(void))primitiveFail,
-	/* 217*/ (void (*)(void))primitiveFail,
-	/* 218*/ (void (*)(void))primitiveFail,
-	/* 219*/ (void (*)(void))primitiveFail,
-	/* 220*/ (void (*)(void))primitiveFail,
-	/* 221*/ (void (*)(void))primitiveClosureValueNoContextSwitch,
-	/* 222*/ (void (*)(void))primitiveClosureValueNoContextSwitch,
-	/* 223*/ (void (*)(void))primitiveFail,
-	/* 224*/ (void (*)(void))primitiveFail,
-	/* 225*/ (void (*)(void))primitiveFail,
-	/* 226*/ (void (*)(void))primitiveFail,
-	/* 227*/ (void (*)(void))primitiveFail,
-	/* 228*/ (void (*)(void))primitiveFail,
-	/* 229*/ (void (*)(void))primitiveFail,
-	/* 230*/ (void (*)(void))primitiveRelinquishProcessor,
-	/* 231*/ (void (*)(void))primitiveForceDisplayUpdate,
-	/* 232*/ (void (*)(void))primitiveFormPrint,
-	/* 233*/ (void (*)(void))primitiveSetFullScreen,
-	/* 234*/ (void (*)(void))primitiveFail,
-	/* 235*/ (void (*)(void))primitiveFail,
-	/* 236*/ (void (*)(void))primitiveFail,
-	/* 237*/ (void (*)(void))primitiveFail,
-	/* 238*/ (void (*)(void))primitiveFail,
-	/* 239*/ (void (*)(void))primitiveFail,
-	/* 240*/ (void (*)(void))primitiveUTCMicrosecondClock,
-	/* 241*/ (void (*)(void))primitiveLocalMicrosecondClock,
-	/* 242*/ (void (*)(void))primitiveFail,
-	/* 243*/ (void (*)(void))primitiveFail,
-	/* 244*/ (void (*)(void))primitiveFail,
-	/* 245*/ (void (*)(void))primitiveFail,
-	/* 246*/ (void (*)(void))primitiveFail,
-	/* 247*/ (void (*)(void))primitiveSnapshotEmbedded,
-	/* 248*/ (void (*)(void))primitiveInvokeObjectAsMethod,
-	/* 249*/ (void (*)(void))primitiveArrayBecomeOneWayCopyHash,
-	/* 250*/ (void (*)(void))clearProfile,
-	/* 251*/ (void (*)(void))dumpProfile,
-	/* 252*/ (void (*)(void))startProfiling,
-	/* 253*/ (void (*)(void))stopProfiling,
-	/* 254*/ (void (*)(void))primitiveVMParameter,
-	/* 255*/ (void (*)(void))primitiveFail,
-	/* 256*/ (void (*)(void))primitivePushSelf,
-	/* 257*/ (void (*)(void))primitivePushTrue,
-	/* 258*/ (void (*)(void))primitivePushFalse,
-	/* 259*/ (void (*)(void))primitivePushNil,
-	/* 260*/ (void (*)(void))primitivePushMinusOne,
-	/* 261*/ (void (*)(void))primitivePushZero,
-	/* 262*/ (void (*)(void))primitivePushOne,
-	/* 263*/ (void (*)(void))primitivePushTwo,
-	/* 264*/ (void (*)(void))primitiveLoadInstVar,
-	/* 265*/ (void (*)(void))primitiveLoadInstVar,
-	/* 266*/ (void (*)(void))primitiveLoadInstVar,
-	/* 267*/ (void (*)(void))primitiveLoadInstVar,
-	/* 268*/ (void (*)(void))primitiveLoadInstVar,
-	/* 269*/ (void (*)(void))primitiveLoadInstVar,
-	/* 270*/ (void (*)(void))primitiveLoadInstVar,
-	/* 271*/ (void (*)(void))primitiveLoadInstVar,
-	/* 272*/ (void (*)(void))primitiveLoadInstVar,
-	/* 273*/ (void (*)(void))primitiveLoadInstVar,
-	/* 274*/ (void (*)(void))primitiveLoadInstVar,
-	/* 275*/ (void (*)(void))primitiveLoadInstVar,
-	/* 276*/ (void (*)(void))primitiveLoadInstVar,
-	/* 277*/ (void (*)(void))primitiveLoadInstVar,
-	/* 278*/ (void (*)(void))primitiveLoadInstVar,
-	/* 279*/ (void (*)(void))primitiveLoadInstVar,
-	/* 280*/ (void (*)(void))primitiveLoadInstVar,
-	/* 281*/ (void (*)(void))primitiveLoadInstVar,
-	/* 282*/ (void (*)(void))primitiveLoadInstVar,
-	/* 283*/ (void (*)(void))primitiveLoadInstVar,
-	/* 284*/ (void (*)(void))primitiveLoadInstVar,
-	/* 285*/ (void (*)(void))primitiveLoadInstVar,
-	/* 286*/ (void (*)(void))primitiveLoadInstVar,
-	/* 287*/ (void (*)(void))primitiveLoadInstVar,
-	/* 288*/ (void (*)(void))primitiveLoadInstVar,
-	/* 289*/ (void (*)(void))primitiveLoadInstVar,
-	/* 290*/ (void (*)(void))primitiveLoadInstVar,
-	/* 291*/ (void (*)(void))primitiveLoadInstVar,
-	/* 292*/ (void (*)(void))primitiveLoadInstVar,
-	/* 293*/ (void (*)(void))primitiveLoadInstVar,
-	/* 294*/ (void (*)(void))primitiveLoadInstVar,
-	/* 295*/ (void (*)(void))primitiveLoadInstVar,
-	/* 296*/ (void (*)(void))primitiveLoadInstVar,
-	/* 297*/ (void (*)(void))primitiveLoadInstVar,
-	/* 298*/ (void (*)(void))primitiveLoadInstVar,
-	/* 299*/ (void (*)(void))primitiveLoadInstVar,
-	/* 300*/ (void (*)(void))primitiveLoadInstVar,
-	/* 301*/ (void (*)(void))primitiveLoadInstVar,
-	/* 302*/ (void (*)(void))primitiveLoadInstVar,
-	/* 303*/ (void (*)(void))primitiveLoadInstVar,
-	/* 304*/ (void (*)(void))primitiveLoadInstVar,
-	/* 305*/ (void (*)(void))primitiveLoadInstVar,
-	/* 306*/ (void (*)(void))primitiveLoadInstVar,
-	/* 307*/ (void (*)(void))primitiveLoadInstVar,
-	/* 308*/ (void (*)(void))primitiveLoadInstVar,
-	/* 309*/ (void (*)(void))primitiveLoadInstVar,
-	/* 310*/ (void (*)(void))primitiveLoadInstVar,
-	/* 311*/ (void (*)(void))primitiveLoadInstVar,
-	/* 312*/ (void (*)(void))primitiveLoadInstVar,
-	/* 313*/ (void (*)(void))primitiveLoadInstVar,
-	/* 314*/ (void (*)(void))primitiveLoadInstVar,
-	/* 315*/ (void (*)(void))primitiveLoadInstVar,
-	/* 316*/ (void (*)(void))primitiveLoadInstVar,
-	/* 317*/ (void (*)(void))primitiveLoadInstVar,
-	/* 318*/ (void (*)(void))primitiveLoadInstVar,
-	/* 319*/ (void (*)(void))primitiveLoadInstVar,
-	/* 320*/ (void (*)(void))primitiveLoadInstVar,
-	/* 321*/ (void (*)(void))primitiveLoadInstVar,
-	/* 322*/ (void (*)(void))primitiveLoadInstVar,
-	/* 323*/ (void (*)(void))primitiveLoadInstVar,
-	/* 324*/ (void (*)(void))primitiveLoadInstVar,
-	/* 325*/ (void (*)(void))primitiveLoadInstVar,
-	/* 326*/ (void (*)(void))primitiveLoadInstVar,
-	/* 327*/ (void (*)(void))primitiveLoadInstVar,
-	/* 328*/ (void (*)(void))primitiveLoadInstVar,
-	/* 329*/ (void (*)(void))primitiveLoadInstVar,
-	/* 330*/ (void (*)(void))primitiveLoadInstVar,
-	/* 331*/ (void (*)(void))primitiveLoadInstVar,
-	/* 332*/ (void (*)(void))primitiveLoadInstVar,
-	/* 333*/ (void (*)(void))primitiveLoadInstVar,
-	/* 334*/ (void (*)(void))primitiveLoadInstVar,
-	/* 335*/ (void (*)(void))primitiveLoadInstVar,
-	/* 336*/ (void (*)(void))primitiveLoadInstVar,
-	/* 337*/ (void (*)(void))primitiveLoadInstVar,
-	/* 338*/ (void (*)(void))primitiveLoadInstVar,
-	/* 339*/ (void (*)(void))primitiveLoadInstVar,
-	/* 340*/ (void (*)(void))primitiveLoadInstVar,
-	/* 341*/ (void (*)(void))primitiveLoadInstVar,
-	/* 342*/ (void (*)(void))primitiveLoadInstVar,
-	/* 343*/ (void (*)(void))primitiveLoadInstVar,
-	/* 344*/ (void (*)(void))primitiveLoadInstVar,
-	/* 345*/ (void (*)(void))primitiveLoadInstVar,
-	/* 346*/ (void (*)(void))primitiveLoadInstVar,
-	/* 347*/ (void (*)(void))primitiveLoadInstVar,
-	/* 348*/ (void (*)(void))primitiveLoadInstVar,
-	/* 349*/ (void (*)(void))primitiveLoadInstVar,
-	/* 350*/ (void (*)(void))primitiveLoadInstVar,
-	/* 351*/ (void (*)(void))primitiveLoadInstVar,
-	/* 352*/ (void (*)(void))primitiveLoadInstVar,
-	/* 353*/ (void (*)(void))primitiveLoadInstVar,
-	/* 354*/ (void (*)(void))primitiveLoadInstVar,
-	/* 355*/ (void (*)(void))primitiveLoadInstVar,
-	/* 356*/ (void (*)(void))primitiveLoadInstVar,
-	/* 357*/ (void (*)(void))primitiveLoadInstVar,
-	/* 358*/ (void (*)(void))primitiveLoadInstVar,
-	/* 359*/ (void (*)(void))primitiveLoadInstVar,
-	/* 360*/ (void (*)(void))primitiveLoadInstVar,
-	/* 361*/ (void (*)(void))primitiveLoadInstVar,
-	/* 362*/ (void (*)(void))primitiveLoadInstVar,
-	/* 363*/ (void (*)(void))primitiveLoadInstVar,
-	/* 364*/ (void (*)(void))primitiveLoadInstVar,
-	/* 365*/ (void (*)(void))primitiveLoadInstVar,
-	/* 366*/ (void (*)(void))primitiveLoadInstVar,
-	/* 367*/ (void (*)(void))primitiveLoadInstVar,
-	/* 368*/ (void (*)(void))primitiveLoadInstVar,
-	/* 369*/ (void (*)(void))primitiveLoadInstVar,
-	/* 370*/ (void (*)(void))primitiveLoadInstVar,
-	/* 371*/ (void (*)(void))primitiveLoadInstVar,
-	/* 372*/ (void (*)(void))primitiveLoadInstVar,
-	/* 373*/ (void (*)(void))primitiveLoadInstVar,
-	/* 374*/ (void (*)(void))primitiveLoadInstVar,
-	/* 375*/ (void (*)(void))primitiveLoadInstVar,
-	/* 376*/ (void (*)(void))primitiveLoadInstVar,
-	/* 377*/ (void (*)(void))primitiveLoadInstVar,
-	/* 378*/ (void (*)(void))primitiveLoadInstVar,
-	/* 379*/ (void (*)(void))primitiveLoadInstVar,
-	/* 380*/ (void (*)(void))primitiveLoadInstVar,
-	/* 381*/ (void (*)(void))primitiveLoadInstVar,
-	/* 382*/ (void (*)(void))primitiveLoadInstVar,
-	/* 383*/ (void (*)(void))primitiveLoadInstVar,
-	/* 384*/ (void (*)(void))primitiveLoadInstVar,
-	/* 385*/ (void (*)(void))primitiveLoadInstVar,
-	/* 386*/ (void (*)(void))primitiveLoadInstVar,
-	/* 387*/ (void (*)(void))primitiveLoadInstVar,
-	/* 388*/ (void (*)(void))primitiveLoadInstVar,
-	/* 389*/ (void (*)(void))primitiveLoadInstVar,
-	/* 390*/ (void (*)(void))primitiveLoadInstVar,
-	/* 391*/ (void (*)(void))primitiveLoadInstVar,
-	/* 392*/ (void (*)(void))primitiveLoadInstVar,
-	/* 393*/ (void (*)(void))primitiveLoadInstVar,
-	/* 394*/ (void (*)(void))primitiveLoadInstVar,
-	/* 395*/ (void (*)(void))primitiveLoadInstVar,
-	/* 396*/ (void (*)(void))primitiveLoadInstVar,
-	/* 397*/ (void (*)(void))primitiveLoadInstVar,
-	/* 398*/ (void (*)(void))primitiveLoadInstVar,
-	/* 399*/ (void (*)(void))primitiveLoadInstVar,
-	/* 400*/ (void (*)(void))primitiveLoadInstVar,
-	/* 401*/ (void (*)(void))primitiveLoadInstVar,
-	/* 402*/ (void (*)(void))primitiveLoadInstVar,
-	/* 403*/ (void (*)(void))primitiveLoadInstVar,
-	/* 404*/ (void (*)(void))primitiveLoadInstVar,
-	/* 405*/ (void (*)(void))primitiveLoadInstVar,
-	/* 406*/ (void (*)(void))primitiveLoadInstVar,
-	/* 407*/ (void (*)(void))primitiveLoadInstVar,
-	/* 408*/ (void (*)(void))primitiveLoadInstVar,
-	/* 409*/ (void (*)(void))primitiveLoadInstVar,
-	/* 410*/ (void (*)(void))primitiveLoadInstVar,
-	/* 411*/ (void (*)(void))primitiveLoadInstVar,
-	/* 412*/ (void (*)(void))primitiveLoadInstVar,
-	/* 413*/ (void (*)(void))primitiveLoadInstVar,
-	/* 414*/ (void (*)(void))primitiveLoadInstVar,
-	/* 415*/ (void (*)(void))primitiveLoadInstVar,
-	/* 416*/ (void (*)(void))primitiveLoadInstVar,
-	/* 417*/ (void (*)(void))primitiveLoadInstVar,
-	/* 418*/ (void (*)(void))primitiveLoadInstVar,
-	/* 419*/ (void (*)(void))primitiveLoadInstVar,
-	/* 420*/ (void (*)(void))primitiveLoadInstVar,
-	/* 421*/ (void (*)(void))primitiveLoadInstVar,
-	/* 422*/ (void (*)(void))primitiveLoadInstVar,
-	/* 423*/ (void (*)(void))primitiveLoadInstVar,
-	/* 424*/ (void (*)(void))primitiveLoadInstVar,
-	/* 425*/ (void (*)(void))primitiveLoadInstVar,
-	/* 426*/ (void (*)(void))primitiveLoadInstVar,
-	/* 427*/ (void (*)(void))primitiveLoadInstVar,
-	/* 428*/ (void (*)(void))primitiveLoadInstVar,
-	/* 429*/ (void (*)(void))primitiveLoadInstVar,
-	/* 430*/ (void (*)(void))primitiveLoadInstVar,
-	/* 431*/ (void (*)(void))primitiveLoadInstVar,
-	/* 432*/ (void (*)(void))primitiveLoadInstVar,
-	/* 433*/ (void (*)(void))primitiveLoadInstVar,
-	/* 434*/ (void (*)(void))primitiveLoadInstVar,
-	/* 435*/ (void (*)(void))primitiveLoadInstVar,
-	/* 436*/ (void (*)(void))primitiveLoadInstVar,
-	/* 437*/ (void (*)(void))primitiveLoadInstVar,
-	/* 438*/ (void (*)(void))primitiveLoadInstVar,
-	/* 439*/ (void (*)(void))primitiveLoadInstVar,
-	/* 440*/ (void (*)(void))primitiveLoadInstVar,
-	/* 441*/ (void (*)(void))primitiveLoadInstVar,
-	/* 442*/ (void (*)(void))primitiveLoadInstVar,
-	/* 443*/ (void (*)(void))primitiveLoadInstVar,
-	/* 444*/ (void (*)(void))primitiveLoadInstVar,
-	/* 445*/ (void (*)(void))primitiveLoadInstVar,
-	/* 446*/ (void (*)(void))primitiveLoadInstVar,
-	/* 447*/ (void (*)(void))primitiveLoadInstVar,
-	/* 448*/ (void (*)(void))primitiveLoadInstVar,
-	/* 449*/ (void (*)(void))primitiveLoadInstVar,
-	/* 450*/ (void (*)(void))primitiveLoadInstVar,
-	/* 451*/ (void (*)(void))primitiveLoadInstVar,
-	/* 452*/ (void (*)(void))primitiveLoadInstVar,
-	/* 453*/ (void (*)(void))primitiveLoadInstVar,
-	/* 454*/ (void (*)(void))primitiveLoadInstVar,
-	/* 455*/ (void (*)(void))primitiveLoadInstVar,
-	/* 456*/ (void (*)(void))primitiveLoadInstVar,
-	/* 457*/ (void (*)(void))primitiveLoadInstVar,
-	/* 458*/ (void (*)(void))primitiveLoadInstVar,
-	/* 459*/ (void (*)(void))primitiveLoadInstVar,
-	/* 460*/ (void (*)(void))primitiveLoadInstVar,
-	/* 461*/ (void (*)(void))primitiveLoadInstVar,
-	/* 462*/ (void (*)(void))primitiveLoadInstVar,
-	/* 463*/ (void (*)(void))primitiveLoadInstVar,
-	/* 464*/ (void (*)(void))primitiveLoadInstVar,
-	/* 465*/ (void (*)(void))primitiveLoadInstVar,
-	/* 466*/ (void (*)(void))primitiveLoadInstVar,
-	/* 467*/ (void (*)(void))primitiveLoadInstVar,
-	/* 468*/ (void (*)(void))primitiveLoadInstVar,
-	/* 469*/ (void (*)(void))primitiveLoadInstVar,
-	/* 470*/ (void (*)(void))primitiveLoadInstVar,
-	/* 471*/ (void (*)(void))primitiveLoadInstVar,
-	/* 472*/ (void (*)(void))primitiveLoadInstVar,
-	/* 473*/ (void (*)(void))primitiveLoadInstVar,
-	/* 474*/ (void (*)(void))primitiveLoadInstVar,
-	/* 475*/ (void (*)(void))primitiveLoadInstVar,
-	/* 476*/ (void (*)(void))primitiveLoadInstVar,
-	/* 477*/ (void (*)(void))primitiveLoadInstVar,
-	/* 478*/ (void (*)(void))primitiveLoadInstVar,
-	/* 479*/ (void (*)(void))primitiveLoadInstVar,
-	/* 480*/ (void (*)(void))primitiveLoadInstVar,
-	/* 481*/ (void (*)(void))primitiveLoadInstVar,
-	/* 482*/ (void (*)(void))primitiveLoadInstVar,
-	/* 483*/ (void (*)(void))primitiveLoadInstVar,
-	/* 484*/ (void (*)(void))primitiveLoadInstVar,
-	/* 485*/ (void (*)(void))primitiveLoadInstVar,
-	/* 486*/ (void (*)(void))primitiveLoadInstVar,
-	/* 487*/ (void (*)(void))primitiveLoadInstVar,
-	/* 488*/ (void (*)(void))primitiveLoadInstVar,
-	/* 489*/ (void (*)(void))primitiveLoadInstVar,
-	/* 490*/ (void (*)(void))primitiveLoadInstVar,
-	/* 491*/ (void (*)(void))primitiveLoadInstVar,
-	/* 492*/ (void (*)(void))primitiveLoadInstVar,
-	/* 493*/ (void (*)(void))primitiveLoadInstVar,
-	/* 494*/ (void (*)(void))primitiveLoadInstVar,
-	/* 495*/ (void (*)(void))primitiveLoadInstVar,
-	/* 496*/ (void (*)(void))primitiveLoadInstVar,
-	/* 497*/ (void (*)(void))primitiveLoadInstVar,
-	/* 498*/ (void (*)(void))primitiveLoadInstVar,
-	/* 499*/ (void (*)(void))primitiveLoadInstVar,
-	/* 500*/ (void (*)(void))primitiveLoadInstVar,
-	/* 501*/ (void (*)(void))primitiveLoadInstVar,
-	/* 502*/ (void (*)(void))primitiveLoadInstVar,
-	/* 503*/ (void (*)(void))primitiveLoadInstVar,
-	/* 504*/ (void (*)(void))primitiveLoadInstVar,
-	/* 505*/ (void (*)(void))primitiveLoadInstVar,
-	/* 506*/ (void (*)(void))primitiveLoadInstVar,
-	/* 507*/ (void (*)(void))primitiveLoadInstVar,
-	/* 508*/ (void (*)(void))primitiveLoadInstVar,
-	/* 509*/ (void (*)(void))primitiveLoadInstVar,
-	/* 510*/ (void (*)(void))primitiveLoadInstVar,
-	/* 511*/ (void (*)(void))primitiveLoadInstVar,
-	/* 512*/ (void (*)(void))primitiveLoadInstVar,
-	/* 513*/ (void (*)(void))primitiveLoadInstVar,
-	/* 514*/ (void (*)(void))primitiveLoadInstVar,
-	/* 515*/ (void (*)(void))primitiveLoadInstVar,
-	/* 516*/ (void (*)(void))primitiveLoadInstVar,
-	/* 517*/ (void (*)(void))primitiveLoadInstVar,
-	/* 518*/ (void (*)(void))primitiveLoadInstVar,
-	/* 519*/ (void (*)(void))primitiveLoadInstVar,
-	/* 520*/ (void (*)(void))primitiveFail,
-	/* 521*/ (void (*)(void))primitiveFail,
-	/* 522*/ (void (*)(void))primitiveFail,
-	/* 523*/ (void (*)(void))primitiveFail,
-	/* 524*/ (void (*)(void))primitiveFail,
-	/* 525*/ (void (*)(void))primitiveFail,
-	/* 526*/ (void (*)(void))primitiveFail,
-	/* 527*/ (void (*)(void))primitiveFail,
-	/* 528*/ (void (*)(void))primitiveFail,
-	/* 529*/ (void (*)(void))primitiveFail,
-	/* 530*/ (void (*)(void))primitiveFail,
-	/* 531*/ (void (*)(void))primitiveFail,
-	/* 532*/ (void (*)(void))primitiveFail,
-	/* 533*/ (void (*)(void))primitiveFail,
-	/* 534*/ (void (*)(void))primitiveFail,
-	/* 535*/ (void (*)(void))primitiveFail,
-	/* 536*/ (void (*)(void))primitiveFail,
-	/* 537*/ (void (*)(void))primitiveFail,
-	/* 538*/ (void (*)(void))primitiveFail,
-	/* 539*/ (void (*)(void))primitiveFail,
-	/* 540*/ (void (*)(void))primitiveFail,
-	/* 541*/ (void (*)(void))primitiveFail,
-	/* 542*/ (void (*)(void))primitiveFail,
-	/* 543*/ (void (*)(void))primitiveFail,
-	/* 544*/ (void (*)(void))primitiveFail,
-	/* 545*/ (void (*)(void))primitiveFail,
-	/* 546*/ (void (*)(void))primitiveFail,
-	/* 547*/ (void (*)(void))primitiveFail,
-	/* 548*/ (void (*)(void))primitiveFail,
-	/* 549*/ (void (*)(void))primitiveFail,
-	/* 550*/ (void (*)(void))primitiveFail,
-	/* 551*/ (void (*)(void))primitiveFail,
-	/* 552*/ (void (*)(void))primitiveFail,
-	/* 553*/ (void (*)(void))primitiveFail,
-	/* 554*/ (void (*)(void))primitiveFail,
-	/* 555*/ (void (*)(void))primitiveFail,
-	/* 556*/ (void (*)(void))primitiveFail,
-	/* 557*/ (void (*)(void))primitiveFail,
-	/* 558*/ (void (*)(void))primitiveFail,
-	/* 559*/ (void (*)(void))primitiveFail,
-	/* 560*/ (void (*)(void))primitiveFail,
-	/* 561*/ (void (*)(void))primitiveFail,
-	/* 562*/ (void (*)(void))primitiveFail,
-	/* 563*/ (void (*)(void))primitiveFail,
-	/* 564*/ (void (*)(void))primitiveFail,
-	/* 565*/ (void (*)(void))primitiveFail,
-	/* 566*/ (void (*)(void))primitiveFail,
-	/* 567*/ (void (*)(void))primitiveFail,
-	/* 568*/ (void (*)(void))primitiveFail,
-	/* 569*/ (void (*)(void))primitiveFail,
-	/* 570*/ (void (*)(void))primitiveFlushExternalPrimitives,
-	/* 571*/ (void (*)(void))primitiveUnloadModule,
-	/* 572*/ (void (*)(void))primitiveListBuiltinModule,
-	/* 573*/ (void (*)(void))primitiveListExternalModule,
-	/* 574*/ (void (*)(void))primitiveFail,
-	/* 575*/ (void (*)(void))primitiveFail,
+sqInt (*primitiveTable[577] )(void)= {
+	/* 0*/ (sqInt (*)(void))primitiveFail,
+	/* 1*/ (sqInt (*)(void))primitiveAdd,
+	/* 2*/ (sqInt (*)(void))primitiveSubtract,
+	/* 3*/ (sqInt (*)(void))primitiveLessThan,
+	/* 4*/ (sqInt (*)(void))primitiveGreaterThan,
+	/* 5*/ (sqInt (*)(void))primitiveLessOrEqual,
+	/* 6*/ (sqInt (*)(void))primitiveGreaterOrEqual,
+	/* 7*/ (sqInt (*)(void))primitiveEqual,
+	/* 8*/ (sqInt (*)(void))primitiveNotEqual,
+	/* 9*/ (sqInt (*)(void))primitiveMultiply,
+	/* 10*/ (sqInt (*)(void))primitiveDivide,
+	/* 11*/ (sqInt (*)(void))primitiveMod,
+	/* 12*/ (sqInt (*)(void))primitiveDiv,
+	/* 13*/ (sqInt (*)(void))primitiveQuo,
+	/* 14*/ (sqInt (*)(void))primitiveBitAnd,
+	/* 15*/ (sqInt (*)(void))primitiveBitOr,
+	/* 16*/ (sqInt (*)(void))primitiveBitXor,
+	/* 17*/ (sqInt (*)(void))primitiveBitShift,
+	/* 18*/ (sqInt (*)(void))primitiveMakePoint,
+	/* 19*/ (sqInt (*)(void))primitiveFail,
+	/* 20*/ (sqInt (*)(void))primitiveRemLargeIntegers,
+	/* 21*/ (sqInt (*)(void))primitiveAddLargeIntegers,
+	/* 22*/ (sqInt (*)(void))primitiveSubtractLargeIntegers,
+	/* 23*/ (sqInt (*)(void))primitiveLessThanLargeIntegers,
+	/* 24*/ (sqInt (*)(void))primitiveGreaterThanLargeIntegers,
+	/* 25*/ (sqInt (*)(void))primitiveLessOrEqualLargeIntegers,
+	/* 26*/ (sqInt (*)(void))primitiveGreaterOrEqualLargeIntegers,
+	/* 27*/ (sqInt (*)(void))primitiveEqualLargeIntegers,
+	/* 28*/ (sqInt (*)(void))primitiveNotEqualLargeIntegers,
+	/* 29*/ (sqInt (*)(void))primitiveMultiplyLargeIntegers,
+	/* 30*/ (sqInt (*)(void))primitiveDivideLargeIntegers,
+	/* 31*/ (sqInt (*)(void))primitiveModLargeIntegers,
+	/* 32*/ (sqInt (*)(void))primitiveDivLargeIntegers,
+	/* 33*/ (sqInt (*)(void))primitiveQuoLargeIntegers,
+	/* 34*/ (sqInt (*)(void))primitiveBitAndLargeIntegers,
+	/* 35*/ (sqInt (*)(void))primitiveBitOrLargeIntegers,
+	/* 36*/ (sqInt (*)(void))primitiveBitXorLargeIntegers,
+	/* 37*/ (sqInt (*)(void))primitiveBitShiftLargeIntegers,
+	/* 38*/ (sqInt (*)(void))primitiveFloatAt,
+	/* 39*/ (sqInt (*)(void))primitiveFloatAtPut,
+	/* 40*/ (sqInt (*)(void))primitiveAsFloat,
+	/* 41*/ (sqInt (*)(void))primitiveFloatAdd,
+	/* 42*/ (sqInt (*)(void))primitiveFloatSubtract,
+	/* 43*/ (sqInt (*)(void))primitiveFloatLessThan,
+	/* 44*/ (sqInt (*)(void))primitiveFloatGreaterThan,
+	/* 45*/ (sqInt (*)(void))primitiveFloatLessOrEqual,
+	/* 46*/ (sqInt (*)(void))primitiveFloatGreaterOrEqual,
+	/* 47*/ (sqInt (*)(void))primitiveFloatEqual,
+	/* 48*/ (sqInt (*)(void))primitiveFloatNotEqual,
+	/* 49*/ (sqInt (*)(void))primitiveFloatMultiply,
+	/* 50*/ (sqInt (*)(void))primitiveFloatDivide,
+	/* 51*/ (sqInt (*)(void))primitiveTruncated,
+	/* 52*/ (sqInt (*)(void))primitiveFractionalPart,
+	/* 53*/ (sqInt (*)(void))primitiveExponent,
+	/* 54*/ (sqInt (*)(void))primitiveTimesTwoPower,
+	/* 55*/ (sqInt (*)(void))primitiveSquareRoot,
+	/* 56*/ (sqInt (*)(void))primitiveSine,
+	/* 57*/ (sqInt (*)(void))primitiveArctan,
+	/* 58*/ (sqInt (*)(void))primitiveLogN,
+	/* 59*/ (sqInt (*)(void))primitiveExp,
+	/* 60*/ (sqInt (*)(void))primitiveAt,
+	/* 61*/ (sqInt (*)(void))primitiveAtPut,
+	/* 62*/ (sqInt (*)(void))primitiveSize,
+	/* 63*/ (sqInt (*)(void))primitiveStringAt,
+	/* 64*/ (sqInt (*)(void))primitiveStringAtPut,
+	/* 65*/ (sqInt (*)(void))primitiveFail,
+	/* 66*/ (sqInt (*)(void))primitiveFail,
+	/* 67*/ (sqInt (*)(void))primitiveFail,
+	/* 68*/ (sqInt (*)(void))primitiveObjectAt,
+	/* 69*/ (sqInt (*)(void))primitiveObjectAtPut,
+	/* 70*/ (sqInt (*)(void))primitiveNew,
+	/* 71*/ (sqInt (*)(void))primitiveNewWithArg,
+	/* 72*/ (sqInt (*)(void))primitiveArrayBecomeOneWay,
+	/* 73*/ (sqInt (*)(void))primitiveInstVarAt,
+	/* 74*/ (sqInt (*)(void))primitiveInstVarAtPut,
+	/* 75*/ (sqInt (*)(void))primitiveAsOop,
+	/* 76*/ (sqInt (*)(void))primitiveStoreStackp,
+	/* 77*/ (sqInt (*)(void))primitiveSomeInstance,
+	/* 78*/ (sqInt (*)(void))primitiveNextInstance,
+	/* 79*/ (sqInt (*)(void))primitiveNewMethod,
+	/* 80*/ (sqInt (*)(void))primitiveBlockCopy,
+	/* 81*/ (sqInt (*)(void))primitiveValue,
+	/* 82*/ (sqInt (*)(void))primitiveValueWithArgs,
+	/* 83*/ (sqInt (*)(void))primitivePerform,
+	/* 84*/ (sqInt (*)(void))primitivePerformWithArgs,
+	/* 85*/ (sqInt (*)(void))primitiveSignal,
+	/* 86*/ (sqInt (*)(void))primitiveWait,
+	/* 87*/ (sqInt (*)(void))primitiveResume,
+	/* 88*/ (sqInt (*)(void))primitiveSuspend,
+	/* 89*/ (sqInt (*)(void))primitiveFlushCache,
+	/* 90*/ (sqInt (*)(void))primitiveMousePoint,
+	/* 91*/ (sqInt (*)(void))primitiveTestDisplayDepth,
+	/* 92*/ (sqInt (*)(void))primitiveSetDisplayMode,
+	/* 93*/ (sqInt (*)(void))primitiveInputSemaphore,
+	/* 94*/ (sqInt (*)(void))primitiveGetNextEvent,
+	/* 95*/ (sqInt (*)(void))primitiveInputWord,
+	/* 96*/ (sqInt (*)(void))primitiveFail,
+	/* 97*/ (sqInt (*)(void))primitiveSnapshot,
+	/* 98*/ (sqInt (*)(void))primitiveStoreImageSegment,
+	/* 99*/ (sqInt (*)(void))primitiveLoadImageSegment,
+	/* 100*/ (sqInt (*)(void))primitivePerformInSuperclass,
+	/* 101*/ (sqInt (*)(void))primitiveBeCursor,
+	/* 102*/ (sqInt (*)(void))primitiveBeDisplay,
+	/* 103*/ (sqInt (*)(void))primitiveScanCharacters,
+	/* 104*/ (sqInt (*)(void))primitiveFail,
+	/* 105*/ (sqInt (*)(void))primitiveStringReplace,
+	/* 106*/ (sqInt (*)(void))primitiveScreenSize,
+	/* 107*/ (sqInt (*)(void))primitiveMouseButtons,
+	/* 108*/ (sqInt (*)(void))primitiveKbdNext,
+	/* 109*/ (sqInt (*)(void))primitiveKbdPeek,
+	/* 110*/ (sqInt (*)(void))primitiveIdentical,
+	/* 111*/ (sqInt (*)(void))primitiveClass,
+	/* 112*/ (sqInt (*)(void))primitiveBytesLeft,
+	/* 113*/ (sqInt (*)(void))primitiveQuit,
+	/* 114*/ (sqInt (*)(void))primitiveExitToDebugger,
+	/* 115*/ (sqInt (*)(void))primitiveChangeClass,
+	/* 116*/ (sqInt (*)(void))primitiveFlushCacheByMethod,
+	/* 117*/ (sqInt (*)(void))primitiveExternalCall,
+	/* 118*/ (sqInt (*)(void))primitiveDoPrimitiveWithArgs,
+	/* 119*/ (sqInt (*)(void))primitiveFlushCacheBySelector,
+	/* 120*/ (sqInt (*)(void))primitiveCalloutToFFI,
+	/* 121*/ (sqInt (*)(void))primitiveImageName,
+	/* 122*/ (sqInt (*)(void))primitiveNoop,
+	/* 123*/ (sqInt (*)(void))primitiveValueUninterruptably,
+	/* 124*/ (sqInt (*)(void))primitiveLowSpaceSemaphore,
+	/* 125*/ (sqInt (*)(void))primitiveSignalAtBytesLeft,
+	/* 126*/ (sqInt (*)(void))primitiveDeferDisplayUpdates,
+	/* 127*/ (sqInt (*)(void))primitiveShowDisplayRect,
+	/* 128*/ (sqInt (*)(void))primitiveArrayBecome,
+	/* 129*/ (sqInt (*)(void))primitiveSpecialObjectsOop,
+	/* 130*/ (sqInt (*)(void))primitiveFullGC,
+	/* 131*/ (sqInt (*)(void))primitiveIncrementalGC,
+	/* 132*/ (sqInt (*)(void))primitiveObjectPointsTo,
+	/* 133*/ (sqInt (*)(void))primitiveSetInterruptKey,
+	/* 134*/ (sqInt (*)(void))primitiveInterruptSemaphore,
+	/* 135*/ (sqInt (*)(void))primitiveMillisecondClock,
+	/* 136*/ (sqInt (*)(void))primitiveSignalAtMilliseconds,
+	/* 137*/ (sqInt (*)(void))primitiveSecondsClock,
+	/* 138*/ (sqInt (*)(void))primitiveSomeObject,
+	/* 139*/ (sqInt (*)(void))primitiveNextObject,
+	/* 140*/ (sqInt (*)(void))primitiveBeep,
+	/* 141*/ (sqInt (*)(void))primitiveClipboardText,
+	/* 142*/ (sqInt (*)(void))primitiveVMPath,
+	/* 143*/ (sqInt (*)(void))primitiveShortAt,
+	/* 144*/ (sqInt (*)(void))primitiveShortAtPut,
+	/* 145*/ (sqInt (*)(void))primitiveConstantFill,
+	/* 146*/ (sqInt (*)(void))primitiveFail,
+	/* 147*/ (sqInt (*)(void))primitiveFail,
+	/* 148*/ (sqInt (*)(void))primitiveClone,
+	/* 149*/ (sqInt (*)(void))primitiveGetAttribute,
+	/* 150*/ (sqInt (*)(void))primitiveFail,
+	/* 151*/ (sqInt (*)(void))primitiveFail,
+	/* 152*/ (sqInt (*)(void))primitiveFail,
+	/* 153*/ (sqInt (*)(void))primitiveFail,
+	/* 154*/ (sqInt (*)(void))primitiveFail,
+	/* 155*/ (sqInt (*)(void))primitiveFail,
+	/* 156*/ (sqInt (*)(void))primitiveFail,
+	/* 157*/ (sqInt (*)(void))primitiveFail,
+	/* 158*/ (sqInt (*)(void))primitiveFail,
+	/* 159*/ (sqInt (*)(void))primitiveFail,
+	/* 160*/ (sqInt (*)(void))primitiveAdoptInstance,
+	/* 161*/ (sqInt (*)(void))primitiveSetIdentityHash,
+	/* 162*/ (sqInt (*)(void))primitiveFail,
+	/* 163*/ (sqInt (*)(void))primitiveFail,
+	/* 164*/ (sqInt (*)(void))primitiveFail,
+	/* 165*/ (sqInt (*)(void))primitiveIntegerAt,
+	/* 166*/ (sqInt (*)(void))primitiveIntegerAtPut,
+	/* 167*/ (sqInt (*)(void))primitiveYield,
+	/* 168*/ (sqInt (*)(void))primitiveCopyObject,
+	/* 169*/ (sqInt (*)(void))primitiveNotIdentical,
+	/* 170*/ (sqInt (*)(void))primitiveFail,
+	/* 171*/ (sqInt (*)(void))primitiveFail,
+	/* 172*/ (sqInt (*)(void))primitiveFail,
+	/* 173*/ (sqInt (*)(void))primitiveFail,
+	/* 174*/ (sqInt (*)(void))primitiveFail,
+	/* 175*/ (sqInt (*)(void))primitiveBehaviorHash,
+	/* 176*/ (sqInt (*)(void))primitiveMaxIdentityHash,
+	/* 177*/ (sqInt (*)(void))primitiveFail,
+	/* 178*/ (sqInt (*)(void))primitiveFail,
+	/* 179*/ (sqInt (*)(void))primitiveFail,
+	/* 180*/ (sqInt (*)(void))primitiveFail,
+	/* 181*/ (sqInt (*)(void))primitiveFail,
+	/* 182*/ (sqInt (*)(void))primitiveFail,
+	/* 183*/ (sqInt (*)(void))primitiveFail,
+	/* 184*/ (sqInt (*)(void))primitiveFail,
+	/* 185*/ (sqInt (*)(void))primitiveFail,
+	/* 186*/ (sqInt (*)(void))primitiveFail,
+	/* 187*/ (sqInt (*)(void))primitiveFail,
+	/* 188*/ (sqInt (*)(void))primitiveExecuteMethodArgsArray,
+	/* 189*/ (sqInt (*)(void))primitiveExecuteMethod,
+	/* 190*/ (sqInt (*)(void))primitiveFail,
+	/* 191*/ (sqInt (*)(void))primitiveFail,
+	/* 192*/ (sqInt (*)(void))primitiveFail,
+	/* 193*/ (sqInt (*)(void))primitiveFail,
+	/* 194*/ (sqInt (*)(void))primitiveFail,
+	/* 195*/ (sqInt (*)(void))primitiveFindNextUnwindContext,
+	/* 196*/ (sqInt (*)(void))primitiveTerminateTo,
+	/* 197*/ (sqInt (*)(void))primitiveFindHandlerContext,
+	/* 198*/ (sqInt (*)(void))primitiveMarkUnwindMethod,
+	/* 199*/ (sqInt (*)(void))primitiveMarkHandlerMethod,
+	/* 200*/ (sqInt (*)(void))primitiveClosureCopyWithCopiedValues,
+	/* 201*/ (sqInt (*)(void))primitiveClosureValue,
+	/* 202*/ (sqInt (*)(void))primitiveClosureValue,
+	/* 203*/ (sqInt (*)(void))primitiveClosureValue,
+	/* 204*/ (sqInt (*)(void))primitiveClosureValue,
+	/* 205*/ (sqInt (*)(void))primitiveClosureValue,
+	/* 206*/ (sqInt (*)(void))primitiveClosureValueWithArgs,
+	/* 207*/ (sqInt (*)(void))primitiveFail,
+	/* 208*/ (sqInt (*)(void))primitiveFail,
+	/* 209*/ (sqInt (*)(void))primitiveFail,
+	/* 210*/ (sqInt (*)(void))primitiveAt,
+	/* 211*/ (sqInt (*)(void))primitiveAtPut,
+	/* 212*/ (sqInt (*)(void))primitiveSize,
+	/* 213*/ (sqInt (*)(void))primitiveFail,
+	/* 214*/ (sqInt (*)(void))primitiveFail,
+	/* 215*/ (sqInt (*)(void))primitiveFail,
+	/* 216*/ (sqInt (*)(void))primitiveFail,
+	/* 217*/ (sqInt (*)(void))primitiveFail,
+	/* 218*/ (sqInt (*)(void))primitiveFail,
+	/* 219*/ (sqInt (*)(void))primitiveFail,
+	/* 220*/ (sqInt (*)(void))primitiveFail,
+	/* 221*/ (sqInt (*)(void))primitiveClosureValueNoContextSwitch,
+	/* 222*/ (sqInt (*)(void))primitiveClosureValueNoContextSwitch,
+	/* 223*/ (sqInt (*)(void))primitiveFail,
+	/* 224*/ (sqInt (*)(void))primitiveFail,
+	/* 225*/ (sqInt (*)(void))primitiveFail,
+	/* 226*/ (sqInt (*)(void))primitiveFail,
+	/* 227*/ (sqInt (*)(void))primitiveFail,
+	/* 228*/ (sqInt (*)(void))primitiveFail,
+	/* 229*/ (sqInt (*)(void))primitiveFail,
+	/* 230*/ (sqInt (*)(void))primitiveRelinquishProcessor,
+	/* 231*/ (sqInt (*)(void))primitiveForceDisplayUpdate,
+	/* 232*/ (sqInt (*)(void))primitiveFormPrint,
+	/* 233*/ (sqInt (*)(void))primitiveSetFullScreen,
+	/* 234*/ (sqInt (*)(void))primitiveFail,
+	/* 235*/ (sqInt (*)(void))primitiveFail,
+	/* 236*/ (sqInt (*)(void))primitiveFail,
+	/* 237*/ (sqInt (*)(void))primitiveFail,
+	/* 238*/ (sqInt (*)(void))primitiveFail,
+	/* 239*/ (sqInt (*)(void))primitiveFail,
+	/* 240*/ (sqInt (*)(void))primitiveUTCMicrosecondClock,
+	/* 241*/ (sqInt (*)(void))primitiveLocalMicrosecondClock,
+	/* 242*/ (sqInt (*)(void))primitiveFail,
+	/* 243*/ (sqInt (*)(void))primitiveFail,
+	/* 244*/ (sqInt (*)(void))primitiveFail,
+	/* 245*/ (sqInt (*)(void))primitiveFail,
+	/* 246*/ (sqInt (*)(void))primitiveFail,
+	/* 247*/ (sqInt (*)(void))primitiveSnapshotEmbedded,
+	/* 248*/ (sqInt (*)(void))primitiveInvokeObjectAsMethod,
+	/* 249*/ (sqInt (*)(void))primitiveArrayBecomeOneWayCopyHash,
+	/* 250*/ (sqInt (*)(void))clearProfile,
+	/* 251*/ (sqInt (*)(void))dumpProfile,
+	/* 252*/ (sqInt (*)(void))startProfiling,
+	/* 253*/ (sqInt (*)(void))stopProfiling,
+	/* 254*/ (sqInt (*)(void))primitiveVMParameter,
+	/* 255*/ (sqInt (*)(void))primitiveFail,
+	/* 256*/ (sqInt (*)(void))primitivePushSelf,
+	/* 257*/ (sqInt (*)(void))primitivePushTrue,
+	/* 258*/ (sqInt (*)(void))primitivePushFalse,
+	/* 259*/ (sqInt (*)(void))primitivePushNil,
+	/* 260*/ (sqInt (*)(void))primitivePushMinusOne,
+	/* 261*/ (sqInt (*)(void))primitivePushZero,
+	/* 262*/ (sqInt (*)(void))primitivePushOne,
+	/* 263*/ (sqInt (*)(void))primitivePushTwo,
+	/* 264*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 265*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 266*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 267*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 268*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 269*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 270*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 271*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 272*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 273*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 274*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 275*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 276*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 277*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 278*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 279*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 280*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 281*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 282*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 283*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 284*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 285*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 286*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 287*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 288*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 289*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 290*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 291*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 292*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 293*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 294*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 295*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 296*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 297*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 298*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 299*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 300*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 301*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 302*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 303*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 304*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 305*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 306*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 307*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 308*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 309*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 310*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 311*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 312*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 313*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 314*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 315*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 316*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 317*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 318*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 319*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 320*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 321*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 322*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 323*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 324*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 325*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 326*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 327*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 328*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 329*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 330*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 331*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 332*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 333*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 334*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 335*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 336*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 337*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 338*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 339*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 340*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 341*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 342*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 343*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 344*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 345*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 346*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 347*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 348*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 349*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 350*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 351*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 352*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 353*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 354*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 355*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 356*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 357*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 358*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 359*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 360*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 361*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 362*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 363*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 364*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 365*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 366*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 367*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 368*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 369*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 370*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 371*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 372*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 373*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 374*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 375*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 376*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 377*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 378*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 379*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 380*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 381*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 382*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 383*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 384*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 385*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 386*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 387*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 388*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 389*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 390*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 391*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 392*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 393*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 394*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 395*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 396*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 397*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 398*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 399*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 400*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 401*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 402*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 403*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 404*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 405*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 406*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 407*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 408*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 409*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 410*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 411*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 412*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 413*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 414*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 415*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 416*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 417*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 418*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 419*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 420*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 421*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 422*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 423*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 424*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 425*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 426*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 427*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 428*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 429*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 430*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 431*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 432*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 433*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 434*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 435*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 436*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 437*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 438*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 439*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 440*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 441*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 442*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 443*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 444*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 445*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 446*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 447*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 448*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 449*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 450*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 451*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 452*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 453*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 454*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 455*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 456*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 457*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 458*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 459*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 460*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 461*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 462*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 463*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 464*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 465*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 466*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 467*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 468*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 469*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 470*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 471*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 472*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 473*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 474*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 475*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 476*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 477*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 478*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 479*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 480*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 481*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 482*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 483*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 484*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 485*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 486*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 487*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 488*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 489*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 490*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 491*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 492*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 493*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 494*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 495*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 496*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 497*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 498*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 499*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 500*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 501*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 502*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 503*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 504*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 505*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 506*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 507*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 508*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 509*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 510*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 511*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 512*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 513*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 514*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 515*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 516*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 517*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 518*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 519*/ (sqInt (*)(void))primitiveLoadInstVar,
+	/* 520*/ (sqInt (*)(void))primitiveFail,
+	/* 521*/ (sqInt (*)(void))primitiveFail,
+	/* 522*/ (sqInt (*)(void))primitiveFail,
+	/* 523*/ (sqInt (*)(void))primitiveFail,
+	/* 524*/ (sqInt (*)(void))primitiveFail,
+	/* 525*/ (sqInt (*)(void))primitiveFail,
+	/* 526*/ (sqInt (*)(void))primitiveFail,
+	/* 527*/ (sqInt (*)(void))primitiveFail,
+	/* 528*/ (sqInt (*)(void))primitiveFail,
+	/* 529*/ (sqInt (*)(void))primitiveFail,
+	/* 530*/ (sqInt (*)(void))primitiveFail,
+	/* 531*/ (sqInt (*)(void))primitiveFail,
+	/* 532*/ (sqInt (*)(void))primitiveFail,
+	/* 533*/ (sqInt (*)(void))primitiveFail,
+	/* 534*/ (sqInt (*)(void))primitiveFail,
+	/* 535*/ (sqInt (*)(void))primitiveFail,
+	/* 536*/ (sqInt (*)(void))primitiveFail,
+	/* 537*/ (sqInt (*)(void))primitiveFail,
+	/* 538*/ (sqInt (*)(void))primitiveFail,
+	/* 539*/ (sqInt (*)(void))primitiveFail,
+	/* 540*/ (sqInt (*)(void))primitiveFail,
+	/* 541*/ (sqInt (*)(void))primitiveFail,
+	/* 542*/ (sqInt (*)(void))primitiveFail,
+	/* 543*/ (sqInt (*)(void))primitiveFail,
+	/* 544*/ (sqInt (*)(void))primitiveFail,
+	/* 545*/ (sqInt (*)(void))primitiveFail,
+	/* 546*/ (sqInt (*)(void))primitiveFail,
+	/* 547*/ (sqInt (*)(void))primitiveFail,
+	/* 548*/ (sqInt (*)(void))primitiveFail,
+	/* 549*/ (sqInt (*)(void))primitiveFail,
+	/* 550*/ (sqInt (*)(void))primitiveFail,
+	/* 551*/ (sqInt (*)(void))primitiveFail,
+	/* 552*/ (sqInt (*)(void))primitiveFail,
+	/* 553*/ (sqInt (*)(void))primitiveFail,
+	/* 554*/ (sqInt (*)(void))primitiveFail,
+	/* 555*/ (sqInt (*)(void))primitiveFail,
+	/* 556*/ (sqInt (*)(void))primitiveFail,
+	/* 557*/ (sqInt (*)(void))primitiveFail,
+	/* 558*/ (sqInt (*)(void))primitiveFail,
+	/* 559*/ (sqInt (*)(void))primitiveFail,
+	/* 560*/ (sqInt (*)(void))primitiveFail,
+	/* 561*/ (sqInt (*)(void))primitiveFail,
+	/* 562*/ (sqInt (*)(void))primitiveFail,
+	/* 563*/ (sqInt (*)(void))primitiveFail,
+	/* 564*/ (sqInt (*)(void))primitiveFail,
+	/* 565*/ (sqInt (*)(void))primitiveFail,
+	/* 566*/ (sqInt (*)(void))primitiveFail,
+	/* 567*/ (sqInt (*)(void))primitiveFail,
+	/* 568*/ (sqInt (*)(void))primitiveFail,
+	/* 569*/ (sqInt (*)(void))primitiveFail,
+	/* 570*/ (sqInt (*)(void))primitiveFlushExternalPrimitives,
+	/* 571*/ (sqInt (*)(void))primitiveUnloadModule,
+	/* 572*/ (sqInt (*)(void))primitiveListBuiltinModule,
+	/* 573*/ (sqInt (*)(void))primitiveListExternalModule,
+	/* 574*/ (sqInt (*)(void))primitiveFail,
+	/* 575*/ (sqInt (*)(void))primitiveFail,
  0 };
 sqInt receiver;
 sqInt receiverClass;
@@ -1790,7 +1790,7 @@ sqInt addNewMethodToCache(void) {
 /*	Add the given function address to the external primitive table and return the index where it's stored. This function doesn't need to be fast since it is only called when an external primitive has been looked up (which takes quite a bit of time itself). So there's nothing specifically complicated here.
 	Note: Return index will be one-based (ST convention) */
 
-sqInt addToExternalPrimitiveTable(void (*functionAddress)(void)) {
+sqInt addToExternalPrimitiveTable(sqInt (*functionAddress)(void)) {
     sqInt i;
 
 	for (i = 0; i <= (MaxExternalPrimitiveTableSize - 1); i += 1) {
@@ -2555,7 +2555,7 @@ sqInt byteSwapped(sqInt w) {
 
 /*	Call the external plugin function identified. In the VM this is an address, see 	InterpreterSimulator for it's version.  */
 
-sqInt callExternalPrimitive(void (*functionID)(void)) {
+sqInt callExternalPrimitive(sqInt (*functionID)(void)) {
 	dispatchFunctionPointer(functionID);
 	return null;
 }
@@ -3753,7 +3753,7 @@ sqInt createActualMessageTo(sqInt aClass) {
 	return null;
 }
 
-sqInt dispatchFunctionPointer(void (*aFunctionPointer)(void)) {
+sqInt dispatchFunctionPointer(sqInt (*aFunctionPointer)(void)) {
 	(aFunctionPointer)();
 	return null;
 }
@@ -3761,7 +3761,7 @@ sqInt dispatchFunctionPointer(void (*aFunctionPointer)(void)) {
 
 /*	Call the primitive at index primIdx in the primitiveTable. */
 
-sqInt dispatchFunctionPointerOnin(sqInt primIdx, void (*primTable[])(void)) {
+sqInt dispatchFunctionPointerOnin(sqInt primIdx, sqInt (*primTable[])(void)) {
 	return dispatchFunctionPointer(primTable[primIdx]);
 }
 
@@ -4408,7 +4408,7 @@ sqInt findNewMethodInClass(sqInt class) {
 		newMethod = (usqInt)methodCache[probe + MethodCacheMethod];
 		primitiveIndex = methodCache[probe + MethodCachePrim];
 		newNativeMethod = methodCache[probe + MethodCacheNative];
-		primitiveFunctionPointer = ((void (*)(void)) (methodCache[probe + MethodCachePrimFunction]));
+		primitiveFunctionPointer = ((sqInt (*)(void)) (methodCache[probe + MethodCachePrimFunction]));
 		ok = 1;
 		goto l1;
 	}
@@ -4417,7 +4417,7 @@ sqInt findNewMethodInClass(sqInt class) {
 		newMethod = (usqInt)methodCache[probe + MethodCacheMethod];
 		primitiveIndex = methodCache[probe + MethodCachePrim];
 		newNativeMethod = methodCache[probe + MethodCacheNative];
-		primitiveFunctionPointer = ((void (*)(void)) (methodCache[probe + MethodCachePrimFunction]));
+		primitiveFunctionPointer = ((sqInt (*)(void)) (methodCache[probe + MethodCachePrimFunction]));
 		ok = 1;
 		goto l1;
 	}
@@ -4426,7 +4426,7 @@ sqInt findNewMethodInClass(sqInt class) {
 		newMethod = (usqInt)methodCache[probe + MethodCacheMethod];
 		primitiveIndex = methodCache[probe + MethodCachePrim];
 		newNativeMethod = methodCache[probe + MethodCacheNative];
-		primitiveFunctionPointer = ((void (*)(void)) (methodCache[probe + MethodCachePrimFunction]));
+		primitiveFunctionPointer = ((sqInt (*)(void)) (methodCache[probe + MethodCachePrimFunction]));
 		ok = 1;
 		goto l1;
 	}
@@ -4980,6 +4980,10 @@ sqInt getLongFromFileswap(sqImageFile  aFile, sqInt swapFlag) {
 
 sqInt getNextWakeupTick(void) {
 	return nextWakeupTick;
+}
+
+sqInt hasPendingExternalSemaphores(void) {
+	return (semaphoresToSignalCountA > 0) || (semaphoresToSignalCountB > 0);
 }
 
 sqInt getSavedWindowSize(void) {
@@ -8568,7 +8572,7 @@ sqInt interpret(void) {
 					newMethod = (usqInt)methodCache[probe + MethodCacheMethod];
 					primitiveIndex = methodCache[probe + MethodCachePrim];
 					newNativeMethod = methodCache[probe + MethodCacheNative];
-					primitiveFunctionPointer = ((void (*)(void)) (methodCache[probe + MethodCachePrimFunction]));
+					primitiveFunctionPointer = ((sqInt (*)(void)) (methodCache[probe + MethodCachePrimFunction]));
 					ok = 1;
 					goto l44;
 				}
@@ -8577,7 +8581,7 @@ sqInt interpret(void) {
 					newMethod = (usqInt)methodCache[probe + MethodCacheMethod];
 					primitiveIndex = methodCache[probe + MethodCachePrim];
 					newNativeMethod = methodCache[probe + MethodCacheNative];
-					primitiveFunctionPointer = ((void (*)(void)) (methodCache[probe + MethodCachePrimFunction]));
+					primitiveFunctionPointer = ((sqInt (*)(void)) (methodCache[probe + MethodCachePrimFunction]));
 					ok = 1;
 					goto l44;
 				}
@@ -8586,7 +8590,7 @@ sqInt interpret(void) {
 					newMethod = (usqInt)methodCache[probe + MethodCacheMethod];
 					primitiveIndex = methodCache[probe + MethodCachePrim];
 					newNativeMethod = methodCache[probe + MethodCacheNative];
-					primitiveFunctionPointer = ((void (*)(void)) (methodCache[probe + MethodCachePrimFunction]));
+					primitiveFunctionPointer = ((sqInt (*)(void)) (methodCache[probe + MethodCachePrimFunction]));
 					ok = 1;
 					goto l44;
 				}
@@ -12130,7 +12134,7 @@ sqInt lookupInMethodCacheSelclass(sqInt selector, sqInt class) {
 		newMethod = (usqInt)methodCache[probe + MethodCacheMethod];
 		primitiveIndex = methodCache[probe + MethodCachePrim];
 		newNativeMethod = methodCache[probe + MethodCacheNative];
-		primitiveFunctionPointer = ((void (*)(void)) (methodCache[probe + MethodCachePrimFunction]));
+		primitiveFunctionPointer = ((sqInt (*)(void)) (methodCache[probe + MethodCachePrimFunction]));
 		return 1;
 	}
 
@@ -12141,7 +12145,7 @@ sqInt lookupInMethodCacheSelclass(sqInt selector, sqInt class) {
 		newMethod = (usqInt)methodCache[probe + MethodCacheMethod];
 		primitiveIndex = methodCache[probe + MethodCachePrim];
 		newNativeMethod = methodCache[probe + MethodCacheNative];
-		primitiveFunctionPointer = ((void (*)(void)) (methodCache[probe + MethodCachePrimFunction]));
+		primitiveFunctionPointer = ((sqInt (*)(void)) (methodCache[probe + MethodCachePrimFunction]));
 		return 1;
 	}
 	probe = (((usqInt) hash) >> 2) & MethodCacheMask;
@@ -12149,7 +12153,7 @@ sqInt lookupInMethodCacheSelclass(sqInt selector, sqInt class) {
 		newMethod = (usqInt)methodCache[probe + MethodCacheMethod];
 		primitiveIndex = methodCache[probe + MethodCachePrim];
 		newNativeMethod = methodCache[probe + MethodCacheNative];
-		primitiveFunctionPointer = ((void (*)(void)) (methodCache[probe + MethodCachePrimFunction]));
+		primitiveFunctionPointer = ((sqInt (*)(void)) (methodCache[probe + MethodCachePrimFunction]));
 		return 1;
 	}
 	return 0;
@@ -14692,7 +14696,7 @@ l1:	/* end popInteger */;
 	return null;
 }
 
-void primitiveAsOop(void) {
+sqInt primitiveAsOop(void) {
     sqInt thisReceiver;
     sqInt sp;
 
@@ -14708,6 +14712,7 @@ void primitiveAsOop(void) {
 		longAtput((sp = stackPointer - ((1 - 1) * (BYTES_PER_WORD))), ((((((usqInt) (longAt(thisReceiver))) >> 17) & 4095) << 1) | 1));
 		stackPointer = sp;
 	}
+	return 0;
 }
 
 sqInt primitiveAt(void) {
@@ -15282,7 +15287,7 @@ EXPORT(sqInt) primitiveBitXorLargeIntegers(void) {
 	return null;
 }
 
-void primitiveBlockCopy(void) {
+sqInt primitiveBlockCopy(void) {
     sqInt context;
     sqInt contextSize;
     sqInt initialIP;
@@ -15339,6 +15344,7 @@ l1:	/* end sizeBitsOf: */;
 	/* begin pop:thenPush: */
 	longAtput((sp = stackPointer - ((2 - 1) * (BYTES_PER_WORD))), newContext);
 	stackPointer = sp;
+	return 0;
 }
 
 
@@ -15624,7 +15630,7 @@ sqInt primitiveClipboardText(void) {
 
 /*	Return a shallow copy of the receiver. */
 
-void primitiveClone(void) {
+sqInt primitiveClone(void) {
     sqInt newCopy;
     sqInt sp;
 
@@ -15637,14 +15643,15 @@ void primitiveClone(void) {
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 	/* begin pop:thenPush: */
 	longAtput((sp = stackPointer - ((1 - 1) * (BYTES_PER_WORD))), newCopy);
 	stackPointer = sp;
+	return 0;
 }
 
-void primitiveClosureCopyWithCopiedValues(void) {
+sqInt primitiveClosureCopyWithCopiedValues(void) {
     sqInt copiedValues;
     sqInt i;
     sqInt newClosure;
@@ -15688,7 +15695,7 @@ l2:	/* end stackIntegerValue: */;
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 	/* begin fetchWordLengthOf: */
 	/* begin sizeBitsOf: */
@@ -15727,9 +15734,10 @@ l1:	/* end sizeBitsOf: */;
 	/* begin pop:thenPush: */
 	longAtput((sp = stackPointer - ((3 - 1) * (BYTES_PER_WORD))), newClosure);
 	stackPointer = sp;
+	return 0;
 }
 
-void primitiveClosureValue(void) {
+sqInt primitiveClosureValue(void) {
     sqInt blockArgumentCount;
     sqInt blockClosure;
     sqInt closureMethod;
@@ -15742,7 +15750,7 @@ void primitiveClosureValue(void) {
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 	outerContext = longAt((blockClosure + (BASE_HEADER_SIZE)) + (ClosureOuterContextIndex << (SHIFT_FOR_WORD)));
 	if (!(((outerContext & 1) == 0) && ((((((usqInt) (longAt(outerContext))) >> 12) & 31) == 13) || ((((((usqInt) (longAt(outerContext))) >> 12) & 31) == 14) || (((((usqInt) (longAt(outerContext))) >> 12) & 31) == 4))))) {
@@ -15750,7 +15758,7 @@ void primitiveClosureValue(void) {
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 
 	/* Check if the closure's method is actually a CompiledMethod. */
@@ -15761,20 +15769,21 @@ void primitiveClosureValue(void) {
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 	activateNewClosureMethod(blockClosure);
 	/* begin quickCheckForInterrupts */
 	if (((interruptCheckCounter -= 1)) <= 0) {
 		checkForInterrupts();
 	}
+	return 0;
 }
 
 
 /*	An exact clone of primitiveClosureValue except that this version will not
 	 check for interrupts on stack overflow. */
 
-void primitiveClosureValueNoContextSwitch(void) {
+sqInt primitiveClosureValueNoContextSwitch(void) {
     sqInt blockArgumentCount;
     sqInt blockClosure;
     sqInt closureMethod;
@@ -15787,7 +15796,7 @@ void primitiveClosureValueNoContextSwitch(void) {
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 	outerContext = longAt((blockClosure + (BASE_HEADER_SIZE)) + (ClosureOuterContextIndex << (SHIFT_FOR_WORD)));
 	if (!(((outerContext & 1) == 0) && ((((((usqInt) (longAt(outerContext))) >> 12) & 31) == 13) || ((((((usqInt) (longAt(outerContext))) >> 12) & 31) == 14) || (((((usqInt) (longAt(outerContext))) >> 12) & 31) == 4))))) {
@@ -15795,7 +15804,7 @@ void primitiveClosureValueNoContextSwitch(void) {
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 
 	/* Check if the closure's method is actually a CompiledMethod. */
@@ -15806,12 +15815,13 @@ void primitiveClosureValueNoContextSwitch(void) {
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 	activateNewClosureMethod(blockClosure);
+	return 0;
 }
 
-void primitiveClosureValueWithArgs(void) {
+sqInt primitiveClosureValueWithArgs(void) {
     sqInt argumentArray;
     sqInt arraySize;
     sqInt blockArgumentCount;
@@ -15834,7 +15844,7 @@ void primitiveClosureValueWithArgs(void) {
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 	/* begin fetchWordLengthOf: */
 	/* begin sizeBitsOf: */
@@ -15865,7 +15875,7 @@ l2:	/* end sizeBitsOf: */;
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 	blockClosure = longAt(stackPointer - (argumentCount * (BYTES_PER_WORD)));
 	blockArgumentCount = ((longAt((blockClosure + (BASE_HEADER_SIZE)) + (ClosureNumArgsIndex << (SHIFT_FOR_WORD)))) >> 1);
@@ -15874,7 +15884,7 @@ l2:	/* end sizeBitsOf: */;
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 	outerContext = longAt((blockClosure + (BASE_HEADER_SIZE)) + (ClosureOuterContextIndex << (SHIFT_FOR_WORD)));
 	if (!(((outerContext & 1) == 0) && ((((((usqInt) (longAt(outerContext))) >> 12) & 31) == 13) || ((((((usqInt) (longAt(outerContext))) >> 12) & 31) == 14) || (((((usqInt) (longAt(outerContext))) >> 12) & 31) == 4))))) {
@@ -15882,7 +15892,7 @@ l2:	/* end sizeBitsOf: */;
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 
 	/* Check if the closure's method is actually a CompiledMethod. */
@@ -15893,7 +15903,7 @@ l2:	/* end sizeBitsOf: */;
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 	/* begin popStack */
 	top = longAt(stackPointer);
@@ -15912,6 +15922,7 @@ l2:	/* end sizeBitsOf: */;
 	if (((interruptCheckCounter -= 1)) <= 0) {
 		checkForInterrupts();
 	}
+	return 0;
 }
 
 
@@ -15973,7 +15984,7 @@ sqInt primitiveConstantFill(void) {
 		Fail if receiver and argument have different lengths (for indexable objects).
 	 */
 
-void primitiveCopyObject(void) {
+sqInt primitiveCopyObject(void) {
     sqInt arg;
     sqInt i;
     sqInt length;
@@ -15989,7 +16000,7 @@ void primitiveCopyObject(void) {
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 	/* begin stackObjectValue: */
 	oop = longAt(stackPointer - (0 * (BYTES_PER_WORD)));
@@ -16016,21 +16027,21 @@ l1:	/* end stackObjectValue: */;
 	rcvr = oop1;
 l2:	/* end stackObjectValue: */;
 	if (primFailCode) {
-		return;
+		return 0;
 	}
 	if (!(((rcvr & 1) == 0) && (((((usqInt) (longAt(rcvr))) >> 8) & 15) <= 4))) {
 		/* begin primitiveFail */
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 	if (!((fetchClassOf(rcvr)) == (fetchClassOf(arg)))) {
 		/* begin primitiveFail */
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 	/* begin lengthOf: */
 	header = longAt(rcvr);
@@ -16058,7 +16069,7 @@ l3:	/* end lengthOf:baseHeader:format: */;
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 	for (i = 0; i <= (length - 1); i += 1) {
 		/* begin storePointer:ofObject:withValue: */
@@ -16070,6 +16081,7 @@ l3:	/* end lengthOf:baseHeader:format: */;
 	}
 	/* begin pop: */
 	stackPointer -= 1 * (BYTES_PER_WORD);
+	return 0;
 }
 
 
@@ -16077,7 +16089,7 @@ l3:	/* end lengthOf:baseHeader:format: */;
 	the Display object are propagated to the underlying 
 	platform's screen. */
 
-void primitiveDeferDisplayUpdates(void) {
+sqInt primitiveDeferDisplayUpdates(void) {
     sqInt flag;
 
 	flag = longAt(stackPointer);
@@ -16097,6 +16109,7 @@ void primitiveDeferDisplayUpdates(void) {
 		/* begin pop: */
 		stackPointer -= 1 * (BYTES_PER_WORD);
 	}
+	return 0;
 }
 
 
@@ -16319,7 +16332,7 @@ EXPORT(sqInt) primitiveDivideLargeIntegers(void) {
 	return null;
 }
 
-void primitiveDoPrimitiveWithArgs(void) {
+sqInt primitiveDoPrimitiveWithArgs(void) {
     sqInt argumentArray;
     sqInt arraySize;
     sqInt cntxSize;
@@ -16374,7 +16387,7 @@ l2:	/* end sizeBitsOf: */;
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 	/* begin stackIntegerValue: */
 	integerPointer = longAt(stackPointer - (1 * (BYTES_PER_WORD)));
@@ -16397,7 +16410,7 @@ l3:	/* end stackIntegerValue: */;
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 	/* begin pop: */
 	stackPointer -= 2 * (BYTES_PER_WORD);
@@ -16434,6 +16447,7 @@ l3:	/* end stackIntegerValue: */;
 		stackPointer = sp2;
 		argumentCount = 2;
 	}
+	return 0;
 }
 
 sqInt primitiveEqual(void) {
@@ -16506,7 +16520,7 @@ sqInt primitiveErrorTable(void) {
 
 /*	receiver, args, then method are on top of stack. Execute method against receiver and args */
 
-void primitiveExecuteMethod(void) {
+sqInt primitiveExecuteMethod(void) {
     sqInt top;
     sqInt primBits;
     sqInt successBoolean;
@@ -16544,6 +16558,7 @@ void primitiveExecuteMethod(void) {
 		/* begin unPop: */
 		stackPointer += 1 * (BYTES_PER_WORD);
 	}
+	return 0;
 }
 
 
@@ -16552,7 +16567,7 @@ void primitiveExecuteMethod(void) {
 	 Set primitiveFunctionPointer because no cache lookup has been done for the
 	 method, and hence primitiveFunctionPointer is stale. */
 
-void primitiveExecuteMethodArgsArray(void) {
+sqInt primitiveExecuteMethodArgsArray(void) {
     sqInt argCnt;
     sqInt argumentArray;
     sqInt i;
@@ -16568,7 +16583,7 @@ void primitiveExecuteMethodArgsArray(void) {
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 	argCnt = (((usqInt) (longAt((methodArgument + (BASE_HEADER_SIZE)) + (HeaderIndex << (SHIFT_FOR_WORD))))) >> 25) & 15;
 	if (!(argCnt == (fetchWordLengthOf(argumentArray)))) {
@@ -16576,7 +16591,7 @@ void primitiveExecuteMethodArgsArray(void) {
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 	if (argumentCount > 2) {
 
@@ -16589,7 +16604,7 @@ void primitiveExecuteMethodArgsArray(void) {
 			if (primFailCode == 0) {
 				primFailCode = 1;
 			}
-			return;
+			return 0;
 		}
 		longAtput(stackPointer - (argumentCount * (BYTES_PER_WORD)), longAt(stackPointer - (2 * (BYTES_PER_WORD))));
 	}
@@ -16627,6 +16642,7 @@ void primitiveExecuteMethodArgsArray(void) {
 l1:	/* end executeNewMethod */;
 	/* begin initPrimCall */
 	primFailCode = 0;
+	return 0;
 }
 
 sqInt primitiveExitToDebugger(void) {
@@ -16706,8 +16722,8 @@ sqInt primitiveExponent(void) {
 	always remove the rewrite. 
 	 */
 
-void primitiveExternalCall(void) {
-    void (*extFnAddr)(void);
+sqInt primitiveExternalCall(void) {
+    sqInt (*extFnAddr)(void);
     sqInt functionLength;
     sqInt functionName;
     sqInt index;
@@ -16734,7 +16750,7 @@ void primitiveExternalCall(void) {
 		}
 	}
 	if (!(!primFailCode)) {
-		return;
+		return 0;
 	}
 
 	/* Check if it's an array of length 4 */
@@ -16748,7 +16764,7 @@ void primitiveExternalCall(void) {
 		}
 	}
 	if (!(!primFailCode)) {
-		return;
+		return 0;
 	}
 	index = longAt((lit + (BASE_HEADER_SIZE)) + (3 << (SHIFT_FOR_WORD)));
 	/* begin checkedIntegerValueOf: */
@@ -16765,7 +16781,7 @@ void primitiveExternalCall(void) {
 	}
 l1:	/* end checkedIntegerValueOf: */;
 	if (!(!primFailCode)) {
-		return;
+		return 0;
 	}
 	if (index < 0) {
 
@@ -16779,20 +16795,20 @@ l1:	/* end checkedIntegerValueOf: */;
 				primFailCode = 1;
 			}
 		}
-		return;
+		return 0;
 	}
 	if ((index > 0) && (index <= MaxExternalPrimitiveTableSize)) {
 		extFnAddr = externalPrimitiveTable[index - 1];
 		if (extFnAddr != 0) {
 			rewriteMethodCacheSelclassprimIndexprimFunction(messageSelector, lkupClass, 1000 + index, extFnAddr);
 			callExternalPrimitive(extFnAddr);
-			return;
+			return 0;
 		}
 		/* begin primitiveFail */
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 	longAtput((lit + (BASE_HEADER_SIZE)) + (2 << (SHIFT_FOR_WORD)), ConstZero);
 	longAtput((lit + (BASE_HEADER_SIZE)) + (3 << (SHIFT_FOR_WORD)), ConstZero);
@@ -16860,9 +16876,9 @@ l1:	/* end checkedIntegerValueOf: */;
 	}
 l3:	/* end lengthOf:baseHeader:format: */;
 	if (!(!primFailCode)) {
-		return;
+		return 0;
 	}
-	extFnAddr = ((void (*)(void)) (ioLoadExternalFunctionOfLengthFromModuleOfLength(functionName + (BASE_HEADER_SIZE), functionLength, moduleName + (BASE_HEADER_SIZE), moduleLength)));
+	extFnAddr = ((sqInt (*)(void)) (ioLoadExternalFunctionOfLengthFromModuleOfLength(functionName + (BASE_HEADER_SIZE), functionLength, moduleName + (BASE_HEADER_SIZE), moduleLength)));
 	if (extFnAddr == 0) {
 		index = -1;
 	} else {
@@ -16887,6 +16903,7 @@ l3:	/* end lengthOf:baseHeader:format: */;
 
 		rewriteMethodCacheSelclassprimIndex(messageSelector, lkupClass, 0);
 	}
+	return 0;
 }
 
 
@@ -17049,7 +17066,7 @@ l2:	/* end loadFloatOrIntFrom: */;
 	 a Float.  Map index 1 onto the most significant word and index 2
 	 onto the least significant word. */
 
-void primitiveFloatAt(void) {
+sqInt primitiveFloatAt(void) {
     sqInt index;
     sqInt rcvr;
     usqInt result;
@@ -17066,20 +17083,21 @@ void primitiveFloatAt(void) {
 		/* begin pop:thenPush: */
 		longAtput((sp = stackPointer - ((2 - 1) * (BYTES_PER_WORD))), result);
 		stackPointer = sp;
-		return;
+		return 0;
 	}
 	if (index == ConstTwo) {
 		result = positive32BitIntegerFor(long32At((rcvr + (BASE_HEADER_SIZE)) + (1 << 2)));
 		/* begin pop:thenPush: */
 		longAtput((sp1 = stackPointer - ((2 - 1) * (BYTES_PER_WORD))), result);
 		stackPointer = sp1;
-		return;
+		return 0;
 	}
 	/* begin primitiveFailFor: */
 	reasonCode = ((index & 1)
 		? PrimErrBadIndex
 		: PrimErrBadArgument);
 	primFailCode = reasonCode;
+	return 0;
 }
 
 
@@ -17087,7 +17105,7 @@ void primitiveFloatAt(void) {
 	 a Float.  Map index 1 onto the most significant word and index 2
 	 onto the least significant word. */
 
-void primitiveFloatAtPut(void) {
+sqInt primitiveFloatAtPut(void) {
     sqInt index;
     sqInt oopToStore;
     sqInt rcvr;
@@ -17101,7 +17119,7 @@ void primitiveFloatAtPut(void) {
 	oopToStore = longAt(stackPointer);
 	valueToStore = positive32BitValueOf(oopToStore);
 	if (!(!primFailCode)) {
-		(primFailCode = PrimErrBadArgument); return;
+		(primFailCode = PrimErrBadArgument); return 0;
 	}
 	rcvr = longAt(stackPointer - (2 * (BYTES_PER_WORD)));
 	index = longAt(stackPointer - (1 * (BYTES_PER_WORD)));
@@ -17110,20 +17128,21 @@ void primitiveFloatAtPut(void) {
 		/* begin pop:thenPush: */
 		longAtput((sp = stackPointer - ((3 - 1) * (BYTES_PER_WORD))), oopToStore);
 		stackPointer = sp;
-		return;
+		return 0;
 	}
 	if (index == ConstTwo) {
 		long32Atput((rcvr + (BASE_HEADER_SIZE)) + (1 << 2), valueToStore);
 		/* begin pop:thenPush: */
 		longAtput((sp1 = stackPointer - ((3 - 1) * (BYTES_PER_WORD))), oopToStore);
 		stackPointer = sp1;
-		return;
+		return 0;
 	}
 	/* begin primitiveFailFor: */
 	reasonCode = ((index & 1)
 		? PrimErrBadIndex
 		: PrimErrBadArgument);
 	primFailCode = reasonCode;
+	return 0;
 }
 
 sqInt primitiveFloatDivide(void) {
@@ -17573,7 +17592,7 @@ sqInt primitiveFlushCache(void) {
 
 /*	The receiver is a compiledMethod.  Clear all entries in the method lookup cache that refer to this method, presumably because it has been redefined, overridden or removed. */
 
-void primitiveFlushCacheByMethod(void) {
+sqInt primitiveFlushCacheByMethod(void) {
     sqInt i;
     sqInt oldMethod;
     sqInt probe;
@@ -17595,12 +17614,13 @@ void primitiveFlushCacheByMethod(void) {
 	if (compilerInitialized) {
 		compilerFlushCache(oldMethod);
 	}
+	return 0;
 }
 
 
 /*	The receiver is a message selector.  Clear all entries in the method lookup cache with this selector, presumably because an associated method has been redefined. */
 
-void primitiveFlushCacheBySelector(void) {
+sqInt primitiveFlushCacheBySelector(void) {
     sqInt i;
     sqInt probe;
     sqInt selector;
@@ -17620,6 +17640,7 @@ void primitiveFlushCacheBySelector(void) {
 			atCache[i1] = 0;
 		}
 	}
+	return 0;
 }
 
 
@@ -18845,7 +18866,7 @@ sqInt primitiveInterruptSemaphore(void) {
 		run: originalSelector with: arguments in: aReceiver.
 	 */
 
-void primitiveInvokeObjectAsMethod(void) {
+sqInt primitiveInvokeObjectAsMethod(void) {
     sqInt lookupClass;
     sqInt newReceiver;
     sqInt runArgs;
@@ -18910,6 +18931,7 @@ l1:	/* end fetchClassOf: */;
 	executeNewMethodFromCache();
 	/* begin initPrimCall */
 	primFailCode = 0;
+	return 0;
 }
 
 
@@ -19617,7 +19639,7 @@ sqInt primitiveLoadImageSegment(void) {
 	return null;
 }
 
-void primitiveLoadInstVar(void) {
+sqInt primitiveLoadInstVar(void) {
     sqInt thisReceiver;
     sqInt top;
     sqInt object;
@@ -19631,6 +19653,7 @@ void primitiveLoadInstVar(void) {
 	object = longAt((thisReceiver + (BASE_HEADER_SIZE)) + ((primitiveIndex - 264) << (SHIFT_FOR_WORD)));
 	longAtput((sp = stackPointer + (BYTES_PER_WORD)), object);
 	stackPointer = sp;
+	return 0;
 }
 
 
@@ -20930,7 +20953,7 @@ l2:	/* end lastPointerOf: */;
 	return null;
 }
 
-void primitivePerform(void) {
+sqInt primitivePerform(void) {
     sqInt i;
     sqInt lookupClass;
     sqInt newReceiver;
@@ -21021,6 +21044,7 @@ l1:	/* end fetchClassOf: */;
 		newMethod = performMethod;
 		messageSelector = performSelector;
 	}
+	return 0;
 }
 
 
@@ -21151,7 +21175,7 @@ sqInt primitivePerformAt(sqInt lookupClass) {
 	return null;
 }
 
-void primitivePerformInSuperclass(void) {
+sqInt primitivePerformInSuperclass(void) {
     sqInt currentClass;
     sqInt lookupClass;
     sqInt rcvr;
@@ -21199,7 +21223,7 @@ l1:	/* end fetchClassOf: */;
 	while (currentClass != lookupClass) {
 		currentClass = longAt((currentClass + (BASE_HEADER_SIZE)) + (SuperclassIndex << (SHIFT_FOR_WORD)));
 		if (currentClass == nilObj) {
-			(primFailCode = PrimErrBadArgument); return;
+			(primFailCode = PrimErrBadArgument); return 0;
 		}
 	}
 	if (argumentCount == 3) {
@@ -21277,12 +21301,13 @@ l1:	/* end fetchClassOf: */;
 
 			/* wrong number of arguments */
 
-			(primFailCode = PrimErrBadNumArgs); return;
+			(primFailCode = PrimErrBadNumArgs); return 0;
 		}
 	}
+	return 0;
 }
 
-void primitivePerformWithArgs(void) {
+sqInt primitivePerformWithArgs(void) {
     sqInt lookupClass;
     sqInt rcvr;
     sqInt ccIndex;
@@ -21306,6 +21331,7 @@ void primitivePerformWithArgs(void) {
 	}
 l1:	/* end fetchClassOf: */;
 	primitivePerformAt(lookupClass);
+	return 0;
 }
 
 
@@ -21348,7 +21374,7 @@ l1:	/* end arrayValueOf: */;
 	return null;
 }
 
-void primitivePushFalse(void) {
+sqInt primitivePushFalse(void) {
     sqInt top;
     sqInt sp;
 
@@ -21358,9 +21384,10 @@ void primitivePushFalse(void) {
 	/* begin push: */
 	longAtput((sp = stackPointer + (BYTES_PER_WORD)), falseObj);
 	stackPointer = sp;
+	return 0;
 }
 
-void primitivePushMinusOne(void) {
+sqInt primitivePushMinusOne(void) {
     sqInt top;
     sqInt sp;
 
@@ -21370,9 +21397,10 @@ void primitivePushMinusOne(void) {
 	/* begin push: */
 	longAtput((sp = stackPointer + (BYTES_PER_WORD)), ConstMinusOne);
 	stackPointer = sp;
+	return 0;
 }
 
-void primitivePushNil(void) {
+sqInt primitivePushNil(void) {
     sqInt top;
     sqInt sp;
 
@@ -21382,9 +21410,10 @@ void primitivePushNil(void) {
 	/* begin push: */
 	longAtput((sp = stackPointer + (BYTES_PER_WORD)), nilObj);
 	stackPointer = sp;
+	return 0;
 }
 
-void primitivePushOne(void) {
+sqInt primitivePushOne(void) {
     sqInt top;
     sqInt sp;
 
@@ -21394,6 +21423,7 @@ void primitivePushOne(void) {
 	/* begin push: */
 	longAtput((sp = stackPointer + (BYTES_PER_WORD)), ConstOne);
 	stackPointer = sp;
+	return 0;
 }
 
 
@@ -21402,10 +21432,11 @@ void primitivePushOne(void) {
 	self push: thisReceiver
  */
 
-void primitivePushSelf(void) {
+sqInt primitivePushSelf(void) {
+	return 0;
 }
 
-void primitivePushTrue(void) {
+sqInt primitivePushTrue(void) {
     sqInt top;
     sqInt sp;
 
@@ -21415,9 +21446,10 @@ void primitivePushTrue(void) {
 	/* begin push: */
 	longAtput((sp = stackPointer + (BYTES_PER_WORD)), trueObj);
 	stackPointer = sp;
+	return 0;
 }
 
-void primitivePushTwo(void) {
+sqInt primitivePushTwo(void) {
     sqInt top;
     sqInt sp;
 
@@ -21427,9 +21459,10 @@ void primitivePushTwo(void) {
 	/* begin push: */
 	longAtput((sp = stackPointer + (BYTES_PER_WORD)), ConstTwo);
 	stackPointer = sp;
+	return 0;
 }
 
-void primitivePushZero(void) {
+sqInt primitivePushZero(void) {
     sqInt top;
     sqInt sp;
 
@@ -21439,6 +21472,7 @@ void primitivePushZero(void) {
 	/* begin push: */
 	longAtput((sp = stackPointer + (BYTES_PER_WORD)), ConstZero);
 	stackPointer = sp;
+	return 0;
 }
 
 sqInt primitiveQuit(void) {
@@ -21674,7 +21708,7 @@ sqInt primitiveResponse(void) {
 /*	Put this process on the scheduler's lists thus allowing it to proceed next
 	time there is a chance for processes of its priority level */
 
-void primitiveResume(void) {
+sqInt primitiveResume(void) {
     sqInt proc;
 
 
@@ -21685,6 +21719,7 @@ void primitiveResume(void) {
 	if (!primFailCode) {
 		resume(proc);
 	}
+	return 0;
 }
 
 
@@ -22850,7 +22885,7 @@ l1:	/* end popInteger */;
 	equal to the given tick value. A tick value of zero turns off
 	timer interrupts. */
 
-void primitiveSignalAtMilliseconds(void) {
+sqInt primitiveSignalAtMilliseconds(void) {
     sqInt sema;
     sqInt tick;
     sqInt integerPointer;
@@ -22900,6 +22935,7 @@ l1:	/* end popInteger */;
 		/* begin unPop: */
 		stackPointer += 2 * (BYTES_PER_WORD);
 	}
+	return 0;
 }
 
 sqInt primitiveSine(void) {
@@ -23552,7 +23588,7 @@ sqInt primitiveStoreImageSegment(void) {
 /*	Atomic store into context stackPointer. 
 	Also ensures that any newly accessible cells are initialized to nil  */
 
-void primitiveStoreStackp(void) {
+sqInt primitiveStoreStackp(void) {
     sqInt ctxt;
     sqInt i;
     sqInt newStackp;
@@ -23599,7 +23635,7 @@ l2:	/* end stackIntegerValue: */;
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 	/* begin fetchStackPointerOf: */
 	sp = longAt((ctxt + (BASE_HEADER_SIZE)) + (StackPointerIndex << (SHIFT_FOR_WORD)));
@@ -23625,6 +23661,7 @@ l1:	/* end fetchStackPointerOf: */;
 	longAtput((ctxt + (BASE_HEADER_SIZE)) + (StackPointerIndex << (SHIFT_FOR_WORD)), ((newStackp << 1) | 1));
 	/* begin pop: */
 	stackPointer -= 1 * (BYTES_PER_WORD);
+	return 0;
 }
 
 sqInt primitiveStringAt(void) {
@@ -24111,7 +24148,7 @@ sqInt primitiveSuspend(void) {
 
 /*	Primitive. Terminate up the context stack from the receiver up to but not including the argument, if previousContext is on my Context stack. Make previousContext my sender. This prim has to shadow the code in ContextPart>terminateTo: to be correct */
 
-void primitiveTerminateTo(void) {
+sqInt primitiveTerminateTo(void) {
     sqInt aContext;
     sqInt currentCntx;
     sqInt nextCntx;
@@ -24155,7 +24192,8 @@ void primitiveTerminateTo(void) {
 	/* begin push: */
 	longAtput((sp = stackPointer + (BYTES_PER_WORD)), thisCntx);
 	stackPointer = sp;
-	return;
+	return 0;
+	return 0;
 }
 
 
@@ -24461,7 +24499,7 @@ EXPORT(sqInt) primitiveUtcWithOffset(void) {
 		
 	Note: Thanks to Ian Piumarta for this primitive. */
 
-void primitiveVMParameter(void) {
+sqInt primitiveVMParameter(void) {
     sqInt arg;
     sqInt i;
     sqInt index;
@@ -24707,7 +24745,7 @@ void primitiveVMParameter(void) {
 		/* begin pop:thenPush: */
 		longAtput((sp = stackPointer - ((1 - 1) * (BYTES_PER_WORD))), result);
 		stackPointer = sp;
-		return;
+		return 0;
 	}
 	arg = longAt(stackPointer);
 	if (!((arg & 1))) {
@@ -24715,7 +24753,7 @@ void primitiveVMParameter(void) {
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 	arg = (arg >> 1);
 	resultLargePositiveInteger = -1;
@@ -24728,7 +24766,7 @@ void primitiveVMParameter(void) {
 			if (primFailCode == 0) {
 				primFailCode = 1;
 			}
-			return;
+			return 0;
 		}
 		if (arg == 1) {
 			resultLargePositiveInteger = youngStart - mem;
@@ -24836,14 +24874,14 @@ void primitiveVMParameter(void) {
 			longAtput((sp2 = stackPointer - ((2 - 1) * (BYTES_PER_WORD))), oop9);
 			stackPointer = sp2;
 		}
-		return;
+		return 0;
 	}
 	if (!(argumentCount == 2)) {
 		/* begin primitiveFail */
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 	index = longAt(stackPointer - (1 * (BYTES_PER_WORD)));
 	if (!((index & 1))) {
@@ -24851,7 +24889,7 @@ void primitiveVMParameter(void) {
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 	index = (index >> 1);
 	if (index <= 0) {
@@ -24859,7 +24897,7 @@ void primitiveVMParameter(void) {
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 	/* begin primitiveFail */
 	if (primFailCode == 0) {
@@ -24915,12 +24953,13 @@ void primitiveVMParameter(void) {
 		/* begin pop:thenPush: */
 		longAtput((sp3 = stackPointer - ((3 - 1) * (BYTES_PER_WORD))), ((result << 1) | 1));
 		stackPointer = sp3;
-		return;
+		return 0;
 	}
 	/* begin primitiveFail */
 	if (primFailCode == 0) {
 		primFailCode = 1;
 	}
+	return 0;
 }
 
 
@@ -24985,7 +25024,7 @@ l1:	/* end arrayValueOf: */;
 	return null;
 }
 
-void primitiveValue(void) {
+sqInt primitiveValue(void) {
     sqInt blockArgumentCount;
     sqInt blockContext;
     sqInt initialIP;
@@ -25069,16 +25108,18 @@ l1:	/* end argumentCountOfBlock: */;
 		tmp = ((longAt((blockContext + (BASE_HEADER_SIZE)) + (StackPointerIndex << (SHIFT_FOR_WORD)))) >> 1);
 		stackPointer = (usqInt)(blockContext + (BASE_HEADER_SIZE)) + (((TempFrameStart + tmp) - 1) * (BYTES_PER_WORD));
 	}
+	return 0;
 }
 
 
 /*	The only purpose of this primitive is to indicate that the new EH mechanisms are supported. */
 
-void primitiveValueUninterruptably(void) {
-	primitiveValue(); return;
+sqInt primitiveValueUninterruptably(void) {
+	primitiveValue(); return 0;
+	return 0;
 }
 
-void primitiveValueWithArgs(void) {
+sqInt primitiveValueWithArgs(void) {
     sqInt argumentArray;
     sqInt arrayArgumentCount;
     sqInt blockArgumentCount;
@@ -25127,7 +25168,7 @@ l2:	/* end argumentCountOfBlock: */;
 		if (primFailCode == 0) {
 			primFailCode = 1;
 		}
-		return;
+		return 0;
 	}
 	if (!primFailCode) {
 		/* begin fetchWordLengthOf: */
@@ -25197,6 +25238,7 @@ l2:	/* end argumentCountOfBlock: */;
 		/* begin unPop: */
 		stackPointer += 2 * (BYTES_PER_WORD);
 	}
+	return 0;
 }
 
 sqInt primitiveWait(void) {
@@ -26226,7 +26268,7 @@ sqInt reverseDisplayFromto(sqInt startIndex, sqInt endIndex) {
 /*	Rewrite the cache entry with the given primitive index and matching function pointer */
 
 sqInt rewriteMethodCacheSelclassprimIndex(sqInt selector, sqInt class, sqInt localPrimIndex) {
-    void (*primPtr)(void);
+    sqInt (*primPtr)(void);
 
 	if (localPrimIndex == 0) {
 		primPtr = 0;
@@ -26241,7 +26283,7 @@ sqInt rewriteMethodCacheSelclassprimIndex(sqInt selector, sqInt class, sqInt loc
 /*	Rewrite an existing entry in the method cache with a new primitive 
 	index & function address. Used by primExternalCall to make direct jumps to found external prims */
 
-sqInt rewriteMethodCacheSelclassprimIndexprimFunction(sqInt selector, sqInt class, sqInt localPrimIndex, void (*localPrimAddress)(void)) {
+sqInt rewriteMethodCacheSelclassprimIndexprimFunction(sqInt selector, sqInt class, sqInt localPrimIndex, sqInt (*localPrimAddress)(void)) {
     sqInt hash;
     sqInt p;
     sqInt probe;
@@ -26546,6 +26588,10 @@ sqInt signalSemaphoreWithIndex(sqInt index) {
 	/* begin forceInterruptCheck */
 	interruptCheckCounter = -1000;
 	nextPollTick = 0;
+	{
+		extern void ioWakeIdle(void);
+		ioWakeIdle();
+	}
 	return null;
 }
 

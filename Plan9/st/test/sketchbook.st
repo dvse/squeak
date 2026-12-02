@@ -140,6 +140,17 @@ t value: 'the window opens with the sketches, the picture and the code' value: [
 	win label = 'Sketchbook: tree' ifFalse: [wrong add: 'label ', win label].
 	win imageForm width > 200 ifFalse: [wrong add: 'width'].
 	wrong isEmpty or: [wrong asArray]].
+t value: 'under the picture a tag line of words (the sketch''s file at its end), the list and the code' value: [| tag list code |
+	tag := win paneMorphs detect: [:p | p isKindOf: P9TagMorph] ifNone: [nil].
+	list := win paneMorphs detect: [:p | p isKindOf: PluggableListMorph] ifNone: [nil].
+	code := win paneMorphs detect: [:p | p isKindOf: PluggableTextMorph] ifNone: [nil].
+	tag notNil and: [list notNil and: [code notNil
+		and: [tag height = Plan9 rowHeight and: [tag top >= book canvas bottom
+		and: [list top >= tag bottom and: [code top >= tag bottom and: [list right <= code left
+		and: [(tag words collect: [:p | p first]) = #('New' 'Delete' 'Save picture' 'Edit in acme' 'Words')
+		and: [book status = (P9Sketchbook filePrefix, 'tree')
+		and: [list hIsScrollbarShowing not
+		and: [(win paneMorphs anySatisfy: [:p | p isKindOf: PluggableButtonMorph]) not]]]]]]]]]]]].
 t value: 'a sketch that asks the time runs again and again' value: [| n |
 	n := book canvas frame.
 	settle value: 1200.

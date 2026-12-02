@@ -4,9 +4,11 @@
  * Author: Alex Franchuk (alex.franchuk@gmail.com)
  *
  * HyperPlan9 changes (dvse/squeak, branch hyperplan9): options -headless (no display, mouse or
- * keyboard: the VM runs scripts and serves files, as under the build host) and -mem <MB> (the
- * heap beyond the image, default 64), with $squeakheadless and $squeakmem as defaults; the heap
- * must end below 2 GB (object pointers are 32-bit, signed in places).
+ * keyboard: the VM runs scripts and serves files, as under the build host), -inwindow (draw in
+ * the window Squeak was started in instead of a new one: p9display.c) and -mem <MB> (the heap
+ * beyond the image, default 64), with $squeakheadless and $squeakmem as defaults; the heap
+ * must end below 2 GB (object pointers are 32-bit, signed in places). The options are kept
+ * for the image to read (system attributes -1, -2, ...: Plan9 class>>headless).
  */
 
 #include "sq.h"
@@ -17,12 +19,23 @@
 #include <string.h>
 #include <thread.h>
 
+#ifdef __wasm__
+/* 2MB stack on wasm32 (Smalltalk stack lives on the Squeak heap, keeping AC footprint compact) */
+int mainstacksize = 1024*1024*2;
+#else
 /* 16MB stack for main interpreter thread */
 int mainstacksize = 1024*1024*16;
+#endif
 
+#ifdef __wasm__
+/* 24 MB beyond ~28 MB image (~52 MB total) fits cleanly inside a 64 MB Wasm32 TC workstation bank */
+#define DefaultHeapSize 24
+#else
 #define DefaultHeapSize 64      /* megabytes BEYOND actual image size */
+#endif
 
 int    sqHeadless = 0;		/* -headless: no display, mouse or keyboard (p9display.c, sqPlan9io.c) */
+int    sqInWindow = 0;		/* -inwindow: draw in the window we were started in (p9display.c) */
 static long heapMB = DefaultHeapSize;
 extern usqInt memoryLimit;		/* interp.c: the end of the heap */
 
@@ -163,12 +176,14 @@ static void parseArguments(int argc, char **argv)
 
 		if (!strcmp(*argv, "-headless"))
 			sqHeadless = 1;
+		else if (!strcmp(*argv, "-inwindow"))
+			sqInWindow = 1;
 		else if (!strcmp(*argv, "-mem") && argc > 1) {
-			skipArg();
+			saveArg();
 			heapMB = atol(*argv);
 		}
-		/* other options are ignored, as before */
-		skipArg();
+		/* other options are ignored, as before; the image can see them all (attributes -1, -2, ...) */
+		saveArg();
 	}
 
 	if (!argc) return;
@@ -215,7 +230,7 @@ void imgInit(void)
 	
 	if ((NULL == (d = dirstat(imageName))) || (NULL == (f = fopen(imageName, "r")))) {
 		fprintf(stderr, "Image file could not be opened: %s", imageName);
-		exit(1);
+		threadexitsall("Exit value: 1");
 	}
 	
 	if (heapMB < 8)
@@ -227,7 +242,7 @@ void imgInit(void)
 		/* too late to recover (the heap is loaded), but better than corrupting objects */
 		fprintf(stderr, "squeak: the heap ends above 2 GB (%#llux); this VM needs 32-bit object pointers\n",
 			(uvlong)memoryLimit);
-		exit(1);
+		threadexitsall("Exit value: 1");
 	}
 	sqImageFileClose(f);
 	free(d);

@@ -752,13 +752,16 @@ stop
 	(process notNil and: [process ~~ Processor activeProcess]) ifTrue: [process terminate].
 	process := nil! !
 
-!P9Server methodsFor: 'running' stamp: 'hp9 12/1/2026'!
+!P9Server methodsFor: 'running' stamp: 'hp9 12/2/2026'!
 serve
 	"Read messages (a read on the pipe is one write by the mount driver, but they are joined
-	and split by size to be safe); retry waiting reads every quarter second."
+	and split by size to be safe). When no blocking reads are pending, wait directly on the
+	async reader semaphore with zero polling; otherwise retry pending reads every 250 ms."
 	| chunk |
 	[running] whileTrue: [
-		[chunk := reader nextTimeout: 250.
+		[chunk := pending isEmpty
+			ifTrue: [reader next]
+			ifFalse: [reader nextTimeout: 250].
 		 chunk ifNil: [running := false] ifNotNil: [
 			chunk == #none ifFalse: [buffer := buffer, chunk. self handleBuffered].
 			self retryPending]]

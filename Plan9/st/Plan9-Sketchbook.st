@@ -6,7 +6,7 @@
 	P9SketchMorph  the picture: runs the selected sketch, again when its method changes
 	P9Sketchbook   the window: the sketches, the picture and the code
 
-Accept a sketch's code (cmd-s), or write its file from Plan 9 (Put in acme), and the picture
+Accept a sketch's code (Ctrl-S), or write its file from Plan 9 (Put in acme), and the picture
 follows."!
 
 Object subclass: #P9Turtle
@@ -407,7 +407,7 @@ see: aPoint
 
 !P9Sketches methodsFor: 'sketches' stamp: 'hp9 12/1/2026'!
 hello
-	"A sketch is a method, and you are a turtle. Change a number and accept (cmd-s):
+	"A sketch is a method, and you are a turtle. Change a number and accept (Ctrl-S):
 	the picture follows. The picture is 100 high, and 0 @ 0 is its middle.
 	Words shows what a turtle can do; New makes a sketch of your own.
 	A click on the picture runs its sketch again from the start."
@@ -550,7 +550,7 @@ processes
 !P9SketchMorph methodsFor: 'initialization' stamp: 'hp9 12/1/2026'!
 initialize
 	super initialize.
-	self color: Color white.
+	self color: P9Theme current winbg.
 	frame := 0.
 	lastMs := 0.
 	lastCheck := 0.
@@ -599,14 +599,15 @@ show: aSelector
 	selector := aSelector.
 	self restart! !
 
-!P9SketchMorph methodsFor: 'running' stamp: 'hp9 12/1/2026'!
+!P9SketchMorph methodsFor: 'running' stamp: 'hp9 12/2/2026'!
 restart
 	method := selector ifNotNil: [P9Sketches compiledMethodAt: selector ifAbsent: [nil]].
 	started := Time millisecondClockValue.
 	frame := 0.
 	failure := nil.
 	forced := true.
-	nextRun := started! !
+	nextRun := started.
+	self world ifNotNil: [self startStepping]! !
 
 !P9SketchMorph methodsFor: 'running' stamp: 'hp9 12/1/2026'!
 run
@@ -619,7 +620,7 @@ run
 	forced := false.
 	failure := nil.
 	method ifNil: [
-		form fillColor: Color white.
+		form fillColor: P9Theme current winbg.
 		nextRun := nil.
 		^ self changed].
 	t0 := Time millisecondClockValue.
@@ -671,9 +672,9 @@ mouseDown: anEvent
 wantsSteps
 	^ true! !
 
-!P9SketchMorph methodsFor: 'stepping' stamp: 'hp9 12/1/2026'!
+!P9SketchMorph methodsFor: 'stepping' stamp: 'hp9 12/2/2026'!
 stepTime
-	^ 40! !
+	^ (forced or: [nextRun notNil or: [noteUntil notNil]]) ifTrue: [40] ifFalse: [300]! !
 
 !P9SketchMorph methodsFor: 'stepping' stamp: 'hp9 12/1/2026'!
 step
@@ -695,42 +696,64 @@ step
 		nextRun ifNil: [nextRun := now]].
 	(nextRun notNil and: [now >= nextRun and: [forced or: [self isLive]]]) ifTrue: [self run]! !
 
-!P9SketchMorph methodsFor: 'drawing' stamp: 'hp9 12/1/2026'!
+!P9SketchMorph methodsFor: 'drawing' stamp: 'hp9 12/2/2026'!
 drawOn: aCanvas
-	| message |
+	"The picture is the sketch's own. What is said under it (a note, or why the sketch
+	stopped) is a line of the theme's bar: a failure in red toned to it."
+	| t message |
+	t := P9Theme current.
 	form
-		ifNil: [aCanvas fillRectangle: self bounds color: Color white]
+		ifNil: [aCanvas fillRectangle: self bounds color: t winbg]
 		ifNotNil: [aCanvas clipBy: self bounds during: [:c | c drawImage: form at: self position]].
 	message := failure ifNil: [note].
 	message ifNotNil: [| font box |
 		font := Preferences standardDefaultTextFont.
 		box := self bounds left @ (self bounds bottom - font height - 8) corner: self bounds bottomRight.
-		aCanvas
-			fillRectangle: box
-			color: (failure ifNil: [Color r: 0.93 g: 0.96 b: 1] ifNotNil: [Color r: 1 g: 0.92 b: 0.9]).
+		aCanvas fillRectangle: box color: t barbg.
+		aCanvas fillRectangle: (box topLeft extent: box width @ 1) color: t barbord.
 		aCanvas clipBy: box during: [:c |
 			c
 				drawString: message
-				at: box origin + (8 @ 4)
+				at: box origin + (8 @ 5)
 				font: font
-				color: (failure ifNil: [Color r: 0.1 g: 0.2 b: 0.5] ifNotNil: [Color r: 0.7 g: 0 b: 0])]]! !
+				color: (failure ifNil: [t bartext] ifNotNil: [(t tone: (Color r: 0.75 g: 0 b: 0)) mixed: 0.85 with: t bartext])]].
+	P9Desk framePane: self on: aCanvas! !
+
+!P9SketchMorph methodsFor: 'drawing' stamp: 'hp9 12/2/2026'!
+themeChanged
+	"P9Desk: the theme has changed."
+	self color: P9Theme current winbg.
+	method ifNil: [form := nil].
+	self changed! !
 
 
 !P9Sketchbook class methodsFor: 'opening' stamp: 'hp9 12/1/2026'!
 open
 	^ self openOn: #tree! !
 
-!P9Sketchbook class methodsFor: 'opening' stamp: 'hp9 12/1/2026'!
+!P9Sketchbook class methodsFor: 'opening' stamp: 'hp9 12/2/2026'!
 openOn: aSelector
-	"Open a Sketchbook showing the sketch aSelector. Answer its window."
+	"Open a Sketchbook showing the sketch aSelector. Answer its window: the picture, under it
+	a tag line of words to click, under that the sketches and the code of the one that shows.
+	(The list of sketches has no bar across its bottom: there is no room for one when the
+	window is small, and the names are short.)"
 	| book win |
 	book := self new.
 	win := ToolBuilder build: book.
-	win addMorph: book canvas frame: (0 @ 0 corner: 1 @ 0.55).
+	win paneMorphs do: [:p | (p isKindOf: PluggableListMorph) ifTrue: [p hideHScrollBarIndefinitely: true]].
+	win addMorph: book canvas frame: (0 @ 0 corner: 1 @ self split).
+	win
+		addMorph: (P9TagMorph on: book words: #tagWords status: #status)
+		fullFrame: (Plan9 rowAt: self split).
 	book select: ((book selectors includes: aSelector)
 		ifTrue: [aSelector]
 		ifFalse: [book selectors isEmpty ifFalse: [book selectors first]]).
 	^ ToolBuilder default open: win! !
+
+!P9Sketchbook class methodsFor: 'opening' stamp: 'hp9 12/2/2026'!
+split
+	"How much of the window's height is the picture's."
+	^ 0.55! !
 
 !P9Sketchbook class methodsFor: 'opening' stamp: 'hp9 12/1/2026'!
 openAtCorner
@@ -786,29 +809,33 @@ initialize
 	canvas := P9SketchMorph new book: self; yourself.
 	known := self selectors! !
 
-!P9Sketchbook methodsFor: 'building' stamp: 'hp9 12/1/2026'!
+!P9Sketchbook methodsFor: 'building' stamp: 'hp9 12/2/2026'!
 buildWith: builder
-	"The picture goes in above these (openOn:): a builder has no spec for a morph of one's own."
-	| win kids button |
+	"The picture and the tag line go in above these (openOn:): a builder has no spec for a
+	morph of one's own."
+	| win kids y |
+	y := self class split.
 	win := builder pluggableWindowSpec new.
 	win model: self; label: 'Sketchbook'; extent: (Plan9 scaled: 760 @ 540).
 	kids := OrderedCollection new.
 	kids add: (builder pluggableListSpec new
 		model: self; list: #sketchList; getIndex: #sketchIndex; setIndex: #sketchIndex:;
-		frame: (0 @ 0.55 corner: 0.2 @ 0.93); yourself).
+		frame: (Plan9 underRowAt: y from: 0 to: 0.2); yourself).
 	kids add: (builder pluggableCodePaneSpec new
 		model: self; getText: #code; setText: #code:notifying:;
-		frame: (0.2 @ 0.55 corner: 1 @ 0.93); yourself).
-	button := [:label :action :x0 :x1 |
-		kids add: (builder pluggableButtonSpec new
-			model: self; label: label; action: action; frame: (x0 @ 0.93 corner: x1 @ 1); yourself)].
-	button value: 'New' value: #newSketch value: 0 value: 0.16.
-	button value: 'Delete' value: #removeSketch value: 0.16 value: 0.34.
-	button value: 'Save picture' value: #savePicture value: 0.34 value: 0.58.
-	button value: 'Edit in acme' value: #editInAcme value: 0.58 value: 0.82.
-	button value: 'Words' value: #words value: 0.82 value: 1.
+		frame: (Plan9 underRowAt: y from: 0.2 to: 1); yourself).
 	win children: kids.
 	^ builder build: win! !
+
+!P9Sketchbook methodsFor: 'building' stamp: 'hp9 12/2/2026'!
+tagWords
+	"The words of the tag line, and what each sends."
+	^ #(#('New' #newSketch) #('Delete' #removeSketch) #('Save picture' #savePicture) #('Edit in acme' #editInAcme) #('Words' #words))! !
+
+!P9Sketchbook methodsFor: 'building' stamp: 'hp9 12/2/2026'!
+status
+	"At the right of the tag line: where the sketch is as a file."
+	^ selected ifNotNil: [self class filePrefix, selected]! !
 
 !P9Sketchbook methodsFor: 'accessing' stamp: 'hp9 12/1/2026'!
 canvas
@@ -932,15 +959,31 @@ savePicture
 		on: Error
 		do: [:e | canvas note: 'Not saved: ', e description]! !
 
-!P9Sketchbook methodsFor: 'actions' stamp: 'hp9 12/1/2026'!
+!P9Sketchbook methodsFor: 'actions' stamp: 'hp9 12/2/2026'!
 editInAcme
-	"Open acme, in a new rio window, on the sketch's file: Put there compiles the sketch, and
-	the picture follows. The window's command mounts squeakfs first."
-	| file |
+	"Plumb the sketch's file into the existing running acme (standard Plan 9 behaviour), or
+	open a new acme window only if plumber is not running. Put in acme compiles the sketch."
+	| file data msg st acmeWin |
 	selected ifNil: [^ self].
 	(P9File named: '/dev/winid') exists
 		ifFalse: [^ canvas note: 'acme needs rio: start Squeak from a rio window (run_squeak).'].
 	file := self class filePrefix, selected.
+	(P9File named: '/mnt/plumb/send') exists ifTrue: [
+		data := Plan9 toUtf8: file.
+		msg := 'squeak', String lf, 'edit', String lf, '/', String lf,
+			'text', String lf, 'action=showfile', String lf,
+			data size printString, String lf, file.
+		[(P9File named: '/mnt/plumb/send') ctl: msg.
+		 st := P9Wm default stateText.
+		 st ifNotNil: [
+			acmeWin := (P9WmState parse: st) windows
+				detect: [:w | (w at: #title ifAbsent: ['']) = 'acme']
+				ifNone: [nil].
+			acmeWin ifNotNil: [P9Wm default ctl: 'focus win ', (acmeWin at: #id) printString]].
+		 canvas note: 'Plumbed to acme: change the sketch, then Put.']
+			on: Error
+			do: [:e | canvas note: 'Plumb failed: ', e description].
+		^ self].
 	[(P9File named: '/dev/wctl') ctl: 'new -dx 900 -dy 640 squeakfs && acme ', file.
 	 canvas note: 'In acme: change the sketch, then Put.']
 		on: Error

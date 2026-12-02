@@ -105,5 +105,7 @@ t value: 'Morphic runs more than 35 cycles a second when idle' value: [| n t0 |
 	n := 0. t0 := Time millisecondClockValue.
 	[Time millisecondClockValue - t0 < 2000] whileTrue: [World doOneCycle. n := n + 1].
 	n > 70 or: [n / 2.0]].
+t value: 'the VM''s options are kept for the image to read (here: -headless)' value: [
+	(((1 to: 8) collect: [:i | Smalltalk getSystemAttribute: i negated]) includes: '-headless') and: [Plan9 headless]].
 log close.
 !

@@ -48,6 +48,7 @@
 #define sizeOfSTArrayFromCPrimitive(cPtr) (interpreterProxy->sizeOfSTArrayFromCPrimitive(cPtr))
 #define storeIntegerofObjectwithValue(idx,oop,value) (interpreterProxy->storeIntegerofObjectwithValue(idx,oop,value))
 #define primitiveFail() interpreterProxy->primitiveFail()
+#define isBytes(oop) (interpreterProxy->isBytes(oop))
 /* allows accessing Strings in both C and Smalltalk */
 #define asciiValue(c) c
 

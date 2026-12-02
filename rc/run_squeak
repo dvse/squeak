@@ -1,7 +1,19 @@
 #!/bin/rc
-# run_squeak [image]: Squeak Smalltalk 4.5 in a new rio window (in rio; the whole screen when
-# rio is not running). The image files are installed in /sys/lib/squeak (HyperPlan9:
-# scripts/build-squeak.mjs; elsewhere: mk install).
+# run_squeak [-c | -w] [-app name] [image]: Squeak Smalltalk 4.5.
+#
+# Where it draws: typed at an interactive shell in a rio window, Squeak opens a window of its
+# own and the shell comes back, with the image's files mounted on /mnt/squeak. Started as a
+# window's own command (pwm's launch and menus, rio's `window run_squeak'), it draws in that
+# window, as acme or stats would: the window manager has already given the window its place,
+# and no second window appears. -w forces a new window, -c the current one. When rio is not
+# running Squeak takes the whole screen.
+#
+# -app name opens one tool (Sketchbook, Namespace, Rc, Stats, Map, Welcome, or a class that
+# answers to open) filling the window, without Squeak's bar: a Plan 9 program that happens to
+# be written in Smalltalk.
+#
+# The image files are installed in /sys/lib/squeak (HyperPlan9: scripts/build-squeak.mjs;
+# elsewhere: mk install).
 # The image and its changes log are copied once into a writable directory (/work/lib/squeak,
 # else /tmp/squeak), so the changes log and image saves work; the read-only sources file
 # stays in /sys/lib/squeak and is bound in behind them. The VM takes the image name
@@ -9,9 +21,30 @@
 #
 # Squeak follows the system font: a startup script the image files in sets its UI fonts (the
 # TrueType Bitstream Vera families, made at any size) to match $font's line height, and opens
-# the welcome workspace the first time, after the fonts are set. Its window is 3/5 of the
-# screen each way ($squeakwindow, read by the VM).
+# the welcome workspace the first time, after the fonts are set. A window of its own is 3/5 of
+# the screen each way ($squeakwindow, read by the VM).
+#
+# Under pwm the image follows the desk: its colours are the theme's (/mnt/wm/theme, live), its
+# windows are laid out to fit the pane, and its Map shows and drives pwm (/mnt/wm). pwm's files
+# are mounted on /mnt/wm in Squeak's namespace if they are not there already.
 rfork e
+where=auto
+app=()
+while(! ~ $#* 0 && ~ $1 -*){
+	switch($1){
+	case -c
+		where=current
+	case -w
+		where=new
+	case -app
+		shift
+		app=$1
+	case *
+		echo usage: run_squeak '[-c | -w] [-app name] [image]' >[1=2]
+		exit usage
+	}
+	shift
+}
 lib=/sys/lib/squeak
 img=Squeak4.5-hp9
 if(! test -f $lib/$img.image) img=Squeak4.5-13680	# mk install: the stock image
@@ -41,6 +74,22 @@ if(! test -f $dir/$img.image){
 	echo squeak: no $img.image in $dir or $lib >[1=2]
 	exit 'no image'
 }
+
+# Is this an interactive shell's command? (The parent of this script is then an rc -i, or a
+# plain rc.) If not, the window is ours to draw in.
+fn fromshell {
+	p=`{cat /proc/$pid/ppid >[2]/dev/null}
+	~ $#p 1 || exit no
+	a=`{cat /proc/$p/args >[2]/dev/null}
+	~ $#a 0 && exit no
+	~ $a(1) rc */rc -rc || exit no
+	~ $#a 1 || ~ $a(2) -i -l -il -li
+}
+if(~ $where auto){
+	where=current
+	if(@{fromshell}) where=new
+}
+if(! test -e /dev/winid) where=screen
 
 # 3/5 of the screen (rio's /dev/screen: chan, then the rectangle).
 s=`{read -c 60 /dev/screen >[2]/dev/null}
@@ -94,25 +143,37 @@ make := [:family :size | | style f |
 		(font notNil and: [(spec at: 4) ~= 0]) ifTrue: [font := font emphasized: (spec at: 4)].
 		font isNil ifFalse: [[Preferences perform: (spec at: 1) with: font] on: Error do: [:e | ]]].
 World restoreMorphicDisplay.
-(Smalltalk at: #P9Welcome ifAbsent: [nil]) ifNotNil: [:c | c showOnce].
+"The desk (Plan9-Apps: P9Desk) dresses Squeak in the window manager's theme with these fonts,
+then opens the welcome workspace the first time, or the one tool -app named."
+(Smalltalk at: #P9Desk ifAbsent: [nil])
+	ifNil: [(Smalltalk at: #P9Welcome ifAbsent: [nil]) ifNotNil: [:c | c showOnce]]
+	ifNotNil: [:d | d started: '$app'].
 !
 EOF
 # Squeak runs in its own namespace: $dir with create, then $lib behind it for the sources file
-# (a plain bind -a gives the union no create).
+# (a plain bind -a gives the union no create), and pwm's files on /mnt/wm. What the VM prints
+# (notes, a failed primitive) goes to squeak.log beside the image: text written to a window
+# Squeak draws in would be drawn over it.
 fn squeak {
 	rfork n
 	bind -c $dir $dir
 	bind -a $lib $dir
+	if(test -e /srv/pwm && ! test -e /mnt/wm/ctl) mount /srv/pwm /mnt/wm >[2]/dev/null
 	cd $dir
-	exec /bin/squeak $img.image hp9fonts.st
+	exec /bin/squeak $* $img.image hp9fonts.st </dev/null >$dir/squeak.log >[2=1]
 }
-if(! test -e /dev/winid){
+switch($where){
+case screen
 	# not in a rio window (rio's $wsys may still be in the environment): Squeak takes the whole
 	# screen and is the window system
 	wsys=()
 	squeak
+case current
+	# this window is Squeak's
+	squeak -inwindow
+case *
+	# Squeak opens its own window and this one comes back, with the image's file tree
+	# (squeakfs) mounted on /mnt/squeak
+	squeak &
+	squeakfs -w && echo squeak: its files are in /mnt/squeak '(st ''3 + 4'' evaluates Smalltalk)' >[1=2]
 }
-# in rio: Squeak opens its own window and this one comes back, with the image's file tree
-# (squeakfs) mounted on /mnt/squeak
-squeak </dev/null >/dev/null >[2=1] &
-squeakfs -w && echo squeak: its files are in /mnt/squeak '(st ''3 + 4'' evaluates Smalltalk)' >[1=2]
