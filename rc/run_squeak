@@ -158,7 +158,7 @@ fn squeak {
 	rfork n
 	bind -c $dir $dir
 	bind -a $lib $dir
-	if(test -e /srv/pwm && ! test -e /mnt/wm/ctl) mount /srv/pwm /mnt/wm >[2]/dev/null
+	if(! test -e /mnt/wm/ctl && ! ~ $#wm 0 && test -e $wm) mount $wm /mnt/wm >[2]/dev/null
 	cd $dir
 	exec /bin/squeak $* $img.image hp9fonts.st </dev/null >$dir/squeak.log >[2=1]
 }
